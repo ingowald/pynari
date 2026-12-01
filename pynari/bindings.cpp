@@ -45,8 +45,20 @@ PYBIND11_MODULE(pynari, m) {
 
   // create one context; almost all functions are then per context
   m.def("newDevice", &createContext,
-        "Creates an barney Context object",
+        "Creates an anari device. If 'initializers' is given (as a dict "
+        "of name:(type,value)), the device gets created with "
+        "anariNewInitializedDevice()",
         py::arg("libName"),
+        py::arg("devName")="default",
+        py::arg("initializers")=py::dict());
+  m.def("getDeviceSubtypes", &pynari::getDeviceSubtypes,
+        "returns the list of device subtypes provided by the given "
+        "anari library",
+        py::arg("libName")="default");
+  m.def("getDeviceExtensions", &pynari::getDeviceExtensions,
+        "returns the list of extensions supported by the given device "
+        "subtype of the given anari library",
+        py::arg("libName")="default",
         py::arg("devName")="default");
  
   m.attr("DATA_TYPE")     = py::int_((int)ANARI_DATA_TYPE);
@@ -121,6 +133,107 @@ PYBIND11_MODULE(pynari, m) {
   m.attr("FLOAT32_RANGE2") = py::int_((int)ANARI_FLOAT32_BOX2);
   m.attr("FLOAT32_RANGE3") = py::int_((int)ANARI_FLOAT32_BOX3);
   m.attr("FLOAT32_RANGE4") = py::int_((int)ANARI_FLOAT32_BOX4);
+
+  // remaining anari data types, object types, and wait masks
+  m.attr("DEVICE") = py::int_((int)ANARI_DEVICE);
+  m.attr("FRAME") = py::int_((int)ANARI_FRAME);
+  m.attr("BOOL") = py::int_((int)ANARI_BOOL);
+  m.attr("VOID_POINTER") = py::int_((int)ANARI_VOID_POINTER);
+  m.attr("STRING_LIST") = py::int_((int)ANARI_STRING_LIST);
+  m.attr("DATA_TYPE_LIST") = py::int_((int)ANARI_DATA_TYPE_LIST);
+  m.attr("PARAMETER_LIST") = py::int_((int)ANARI_PARAMETER_LIST);
+  m.attr("INT8") = py::int_((int)ANARI_INT8);
+  m.attr("INT8_VEC2") = py::int_((int)ANARI_INT8_VEC2);
+  m.attr("INT8_VEC3") = py::int_((int)ANARI_INT8_VEC3);
+  m.attr("INT8_VEC4") = py::int_((int)ANARI_INT8_VEC4);
+  m.attr("UINT8") = py::int_((int)ANARI_UINT8);
+  m.attr("UINT8_VEC2") = py::int_((int)ANARI_UINT8_VEC2);
+  m.attr("UINT8_VEC3") = py::int_((int)ANARI_UINT8_VEC3);
+  m.attr("UINT8_VEC4") = py::int_((int)ANARI_UINT8_VEC4);
+  m.attr("INT16") = py::int_((int)ANARI_INT16);
+  m.attr("INT16_VEC2") = py::int_((int)ANARI_INT16_VEC2);
+  m.attr("INT16_VEC3") = py::int_((int)ANARI_INT16_VEC3);
+  m.attr("INT16_VEC4") = py::int_((int)ANARI_INT16_VEC4);
+  m.attr("UINT16") = py::int_((int)ANARI_UINT16);
+  m.attr("UINT16_VEC2") = py::int_((int)ANARI_UINT16_VEC2);
+  m.attr("UINT16_VEC3") = py::int_((int)ANARI_UINT16_VEC3);
+  m.attr("UINT16_VEC4") = py::int_((int)ANARI_UINT16_VEC4);
+  m.attr("INT32") = py::int_((int)ANARI_INT32);
+  m.attr("INT32_VEC2") = py::int_((int)ANARI_INT32_VEC2);
+  m.attr("INT32_VEC3") = py::int_((int)ANARI_INT32_VEC3);
+  m.attr("INT32_VEC4") = py::int_((int)ANARI_INT32_VEC4);
+  m.attr("UINT32") = py::int_((int)ANARI_UINT32);
+  m.attr("UINT32_VEC2") = py::int_((int)ANARI_UINT32_VEC2);
+  m.attr("UINT32_VEC3") = py::int_((int)ANARI_UINT32_VEC3);
+  m.attr("UINT32_VEC4") = py::int_((int)ANARI_UINT32_VEC4);
+  m.attr("INT64") = py::int_((int)ANARI_INT64);
+  m.attr("INT64_VEC2") = py::int_((int)ANARI_INT64_VEC2);
+  m.attr("INT64_VEC3") = py::int_((int)ANARI_INT64_VEC3);
+  m.attr("INT64_VEC4") = py::int_((int)ANARI_INT64_VEC4);
+  m.attr("UINT64") = py::int_((int)ANARI_UINT64);
+  m.attr("UINT64_VEC2") = py::int_((int)ANARI_UINT64_VEC2);
+  m.attr("UINT64_VEC3") = py::int_((int)ANARI_UINT64_VEC3);
+  m.attr("UINT64_VEC4") = py::int_((int)ANARI_UINT64_VEC4);
+  m.attr("FIXED8") = py::int_((int)ANARI_FIXED8);
+  m.attr("FIXED8_VEC2") = py::int_((int)ANARI_FIXED8_VEC2);
+  m.attr("FIXED8_VEC3") = py::int_((int)ANARI_FIXED8_VEC3);
+  m.attr("FIXED8_VEC4") = py::int_((int)ANARI_FIXED8_VEC4);
+  m.attr("UFIXED8") = py::int_((int)ANARI_UFIXED8);
+  m.attr("UFIXED8_VEC2") = py::int_((int)ANARI_UFIXED8_VEC2);
+  m.attr("UFIXED8_VEC3") = py::int_((int)ANARI_UFIXED8_VEC3);
+  m.attr("UFIXED8_VEC4") = py::int_((int)ANARI_UFIXED8_VEC4);
+  m.attr("FIXED16") = py::int_((int)ANARI_FIXED16);
+  m.attr("FIXED16_VEC2") = py::int_((int)ANARI_FIXED16_VEC2);
+  m.attr("FIXED16_VEC3") = py::int_((int)ANARI_FIXED16_VEC3);
+  m.attr("FIXED16_VEC4") = py::int_((int)ANARI_FIXED16_VEC4);
+  m.attr("UFIXED16") = py::int_((int)ANARI_UFIXED16);
+  m.attr("UFIXED16_VEC2") = py::int_((int)ANARI_UFIXED16_VEC2);
+  m.attr("UFIXED16_VEC3") = py::int_((int)ANARI_UFIXED16_VEC3);
+  m.attr("UFIXED16_VEC4") = py::int_((int)ANARI_UFIXED16_VEC4);
+  m.attr("FIXED32") = py::int_((int)ANARI_FIXED32);
+  m.attr("FIXED32_VEC2") = py::int_((int)ANARI_FIXED32_VEC2);
+  m.attr("FIXED32_VEC3") = py::int_((int)ANARI_FIXED32_VEC3);
+  m.attr("FIXED32_VEC4") = py::int_((int)ANARI_FIXED32_VEC4);
+  m.attr("UFIXED32") = py::int_((int)ANARI_UFIXED32);
+  m.attr("UFIXED32_VEC2") = py::int_((int)ANARI_UFIXED32_VEC2);
+  m.attr("UFIXED32_VEC3") = py::int_((int)ANARI_UFIXED32_VEC3);
+  m.attr("UFIXED32_VEC4") = py::int_((int)ANARI_UFIXED32_VEC4);
+  m.attr("FIXED64") = py::int_((int)ANARI_FIXED64);
+  m.attr("FIXED64_VEC2") = py::int_((int)ANARI_FIXED64_VEC2);
+  m.attr("FIXED64_VEC3") = py::int_((int)ANARI_FIXED64_VEC3);
+  m.attr("FIXED64_VEC4") = py::int_((int)ANARI_FIXED64_VEC4);
+  m.attr("UFIXED64") = py::int_((int)ANARI_UFIXED64);
+  m.attr("UFIXED64_VEC2") = py::int_((int)ANARI_UFIXED64_VEC2);
+  m.attr("UFIXED64_VEC3") = py::int_((int)ANARI_UFIXED64_VEC3);
+  m.attr("UFIXED64_VEC4") = py::int_((int)ANARI_UFIXED64_VEC4);
+  m.attr("FLOAT16") = py::int_((int)ANARI_FLOAT16);
+  m.attr("FLOAT16_VEC2") = py::int_((int)ANARI_FLOAT16_VEC2);
+  m.attr("FLOAT16_VEC3") = py::int_((int)ANARI_FLOAT16_VEC3);
+  m.attr("FLOAT16_VEC4") = py::int_((int)ANARI_FLOAT16_VEC4);
+  m.attr("FLOAT64") = py::int_((int)ANARI_FLOAT64);
+  m.attr("FLOAT64_VEC2") = py::int_((int)ANARI_FLOAT64_VEC2);
+  m.attr("FLOAT64_VEC3") = py::int_((int)ANARI_FLOAT64_VEC3);
+  m.attr("FLOAT64_VEC4") = py::int_((int)ANARI_FLOAT64_VEC4);
+  m.attr("UFIXED8_RGB_SRGB") = py::int_((int)ANARI_UFIXED8_RGB_SRGB);
+  m.attr("UFIXED8_RA_SRGB") = py::int_((int)ANARI_UFIXED8_RA_SRGB);
+  m.attr("UFIXED8_R_SRGB") = py::int_((int)ANARI_UFIXED8_R_SRGB);
+  m.attr("INT32_BOX1") = py::int_((int)ANARI_INT32_BOX1);
+  m.attr("INT32_BOX2") = py::int_((int)ANARI_INT32_BOX2);
+  m.attr("INT32_BOX3") = py::int_((int)ANARI_INT32_BOX3);
+  m.attr("INT32_BOX4") = py::int_((int)ANARI_INT32_BOX4);
+  m.attr("FLOAT64_BOX1") = py::int_((int)ANARI_FLOAT64_BOX1);
+  m.attr("FLOAT64_BOX2") = py::int_((int)ANARI_FLOAT64_BOX2);
+  m.attr("FLOAT64_BOX3") = py::int_((int)ANARI_FLOAT64_BOX3);
+  m.attr("FLOAT64_BOX4") = py::int_((int)ANARI_FLOAT64_BOX4);
+  m.attr("UINT64_REGION1") = py::int_((int)ANARI_UINT64_REGION1);
+  m.attr("UINT64_REGION2") = py::int_((int)ANARI_UINT64_REGION2);
+  m.attr("UINT64_REGION3") = py::int_((int)ANARI_UINT64_REGION3);
+  m.attr("UINT64_REGION4") = py::int_((int)ANARI_UINT64_REGION4);
+  m.attr("FLOAT32_MAT2") = py::int_((int)ANARI_FLOAT32_MAT2);
+  m.attr("FLOAT32_MAT3") = py::int_((int)ANARI_FLOAT32_MAT3);
+  m.attr("FLOAT32_QUAT_IJKW") = py::int_((int)ANARI_FLOAT32_QUAT_IJKW);
+  m.attr("NO_WAIT") = py::int_((int)ANARI_NO_WAIT);
+  m.attr("WAIT") = py::int_((int)ANARI_WAIT);
   
   
   // -------------------------------------------------------
@@ -137,13 +250,27 @@ PYBIND11_MODULE(pynari, m) {
   object.def("setParameter",  &pynari::Object::set_string_notype);
   object.def("setParameterArray",    &pynari::Object::setArray_list);
   object.def("setParameterArray1D",  &pynari::Object::setArray1D_list);
-  // object.def("setParameterArray2D",  &pynari::Object::setArray2D_list);
-  // object.def("setParameterArray3D",  &pynari::Object::setArray3D_list);
   object.def("setParameterArray",    &pynari::Object::setArray_np);
   object.def("setParameterArray1D",  &pynari::Object::setArray1D_np);
   object.def("setParameterArray2D",  &pynari::Object::setArray2D_np);
   object.def("setParameterArray3D",  &pynari::Object::setArray3D_np);
+  object.def("setParameterArray2D",  &pynari::Object::setArray2D_list);
+  object.def("setParameterArray3D",  &pynari::Object::setArray3D_list);
   /*! set FROM a python float value */
+  /* note: integer overloads have to come BEFORE the float ones:
+     since pybind11 3.x a float parameter also accepts python ints
+     (even in the no-conversion pass), so with floats first python
+     ints would be routed through float (losing precision for large
+     values). Ints never match a float argument, so floats still end
+     up in the float overloads. */
+  object.def("setParameter",  &pynari::Object::set_ulong);
+  
+  object.def("setParameter",  &pynari::Object::set_uint);
+  object.def("setParameter",  &pynari::Object::set_uint2);
+  object.def("setParameter",  &pynari::Object::set_uint3);
+  object.def("setParameter",  &pynari::Object::set_uint4);
+  object.def("setParameter",  &pynari::Object::set_uint_vec);
+
   object.def("setParameter",  &pynari::Object::set_float);
   /*! set FROM a python float tuple */
   object.def("setParameter",  &pynari::Object::set_float2);
@@ -153,15 +280,45 @@ PYBIND11_MODULE(pynari, m) {
   object.def("setParameter",  &pynari::Object::set_float16);
   object.def("setParameter",  &pynari::Object::set_float_vec);
 
-  object.def("setParameter",  &pynari::Object::set_ulong);
   
-  object.def("setParameter",  &pynari::Object::set_uint);
-  object.def("setParameter",  &pynari::Object::set_uint2);
-  object.def("setParameter",  &pynari::Object::set_uint3);
-  object.def("setParameter",  &pynari::Object::set_uint4);
-  object.def("setParameter",  &pynari::Object::set_uint_vec);
-  
+  // generic fall-back for any (other) type; must come last so the
+  // type-specific overloads above get tried first
+  object.def("setParameter",  &pynari::Object::set_generic);
+  object.def("unsetParameter", &pynari::Object::unsetParameter,
+             py::arg("name"));
+  object.def("unsetAllParameters", &pynari::Object::unsetAllParameters);
+  object.def("getProperty", &pynari::Object::getProperty,
+             "queries a property of given name and type; returns None "
+             "if the property is not available",
+             py::arg("name"), py::arg("type"),
+             py::arg("waitMask")=(int)ANARI_WAIT);
+  object.def("mapParameterArray1D",
+             [](pynari::Object &self, const std::string &name, int type,
+                uint64_t n1) {
+               return self.mapParameterArray(name,type,{n1});
+             },
+             "maps a 1D parameter array; returns a numpy view into its "
+             "memory. Must be followed by unmapParameterArray(name)",
+             py::arg("name"), py::arg("type"), py::arg("numElements1"));
+  object.def("mapParameterArray2D",
+             [](pynari::Object &self, const std::string &name, int type,
+                uint64_t n1, uint64_t n2) {
+               return self.mapParameterArray(name,type,{n1,n2});
+             },
+             py::arg("name"), py::arg("type"),
+             py::arg("numElements1"), py::arg("numElements2"));
+  object.def("mapParameterArray3D",
+             [](pynari::Object &self, const std::string &name, int type,
+                uint64_t n1, uint64_t n2, uint64_t n3) {
+               return self.mapParameterArray(name,type,{n1,n2,n3});
+             },
+             py::arg("name"), py::arg("type"),
+             py::arg("numElements1"), py::arg("numElements2"),
+             py::arg("numElements3"));
+  object.def("unmapParameterArray", &pynari::Object::unmapParameterArray,
+             py::arg("name"));
   object.def("commitParameters", &pynari::Object::commit);
+  object.def("retain", &pynari::Object::retain);
   object.def("release", &pynari::Object::releaseFromApp);
   // -------------------------------------------------------
   auto camera
@@ -218,7 +375,13 @@ PYBIND11_MODULE(pynari, m) {
   auto frame
     = py::class_<pynari::Frame,pynari::Object,
                  std::shared_ptr<pynari::Frame>>(m, "anari::Frame");
-  frame.def("render", &pynari::Frame::render);
+  frame.def("render", &pynari::Frame::render,
+            "renders the frame; with wait=False this only starts "
+            "rendering, use ready() to check/wait for completion",
+            py::arg("wait")=true);
+  frame.def("ready", &pynari::Frame::ready,
+            py::arg("waitMask")=(int)ANARI_NO_WAIT);
+  frame.def("discard", &pynari::Frame::discard);
   frame.def("get", &pynari::Frame::get);
   frame.def("map", &pynari::Frame::map);
   frame.def("unmap", &pynari::Frame::unmap);
@@ -228,11 +391,28 @@ PYBIND11_MODULE(pynari, m) {
   auto array
     = py::class_<pynari::Array,pynari::Object,
                  std::shared_ptr<pynari::Array>>(m, "anari::Array");
+  array.def("map", &pynari::Array::map,
+            "maps the array and returns a numpy view into its memory; "
+            "must be followed by unmap()");
+  array.def("unmap", &pynari::Array::unmap);
+  // -------------------------------------------------------
+  auto genericObject
+    = py::class_<pynari::GenericObject,pynari::Object,
+                 std::shared_ptr<pynari::GenericObject>>(m, "anari::GenericObject");
   // // -------------------------------------------------------
   auto context
     = py::class_<pynari::Context,
                  std::shared_ptr<Context>>(m, "anari::Device");
   context.def("setParameter",  &pynari::Context::set_ulong);
+  context.def("setParameter",  &pynari::Context::set_generic);
+  context.def("unsetParameter", &pynari::Context::unsetParameter,
+              py::arg("name"));
+  context.def("unsetAllParameters", &pynari::Context::unsetAllParameters);
+  context.def("getProperty", &pynari::Context::getProperty,
+              py::arg("name"), py::arg("type"),
+              py::arg("waitMask")=(int)ANARI_WAIT);
+  context.def("loadModule", &pynari::Context::loadModule, py::arg("name"));
+  context.def("unloadModule", &pynari::Context::unloadModule, py::arg("name"));
   context.def("commitParameters", &pynari::Context::commit);
   context.def("release", &pynari::Context::releaseFromApp);
   
@@ -242,7 +422,12 @@ PYBIND11_MODULE(pynari, m) {
   m.def("has_cuda_capable_gpu", &pynari::has_cuda_capable_gpu);
 
   context.def("newCamera",  &pynari::Context::newCamera);
-  context.def("newGroup",   &pynari::Context::newGroup);
+  context.def("newGroup",   &pynari::Context::newGroup,
+              py::arg("list")=py::list());
+  context.def("newObject",  &pynari::Context::newObject,
+              "generic anariNewObject(); objectType is eg 'geometry' or "
+              "the name of an extension object type",
+              py::arg("objectType"), py::arg("subtype"));
   context.def("newInstance",&pynari::Context::newInstance);
   context.def("newRenderer",&pynari::Context::newRenderer);
   context.def("newSurface", &pynari::Context::newSurface);
@@ -261,6 +446,8 @@ PYBIND11_MODULE(pynari, m) {
   context.def("newArray3D", &pynari::Context::newArray3D);
   context.def("newArray",   &pynari::Context::newArray_objects);
   context.def("newArray1D", &pynari::Context::newArray1D_objects);
+  context.def("newArray2D", &pynari::Context::newArray2D_list);
+  context.def("newArray3D", &pynari::Context::newArray3D_list);
 
   context.def("getObjectSubtypes",
               &pynari::Context::getObjectSubtypes,

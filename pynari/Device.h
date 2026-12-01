@@ -35,7 +35,7 @@ namespace pynari {
   struct Device : public std::enable_shared_from_this<Device> {
     typedef std::shared_ptr<Device> SP;
     
-    Device(anari::Device handle);
+    Device(anari::Library library, anari::Device handle);
     virtual ~Device();
 
     /*! this gets called if - and only if - the python app calls
@@ -59,6 +59,9 @@ namespace pynari {
         without having been properly released */
     const bool warnMissingReleases;
     anari::Device handle = 0;
+    /*! the library this device was created from; needed for
+        loading/unloading modules */
+    anari::Library library = 0;
   };
 
 }

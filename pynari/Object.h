@@ -26,6 +26,42 @@ namespace pynari {
   
   std::string to_string(anari::DataType type);
 
+  /*! converts a python value (scalar, tuple, list, or numpy array -
+      possibly nested, eg, for matrices) into the raw bytes anari
+      expects for a value of given anari data type */
+  std::vector<uint8_t> toAnariBytes(anari::DataType type,
+                                    const py::handle &value);
+  /*! converts raw anari-typed bytes back into a python value (scalar
+      for single-component types, tuple otherwise) */
+  py::object fromAnariBytes(anari::DataType type, const void *mem);
+  /*! returns the numpy dtype matching a given anari data type's
+      scalar component type */
+  py::dtype numpyDTypeOf(anari::DataType type);
+  /*! creates a numpy array that is a (non-owning) view into
+      memory owned by anari (eg, a mapped array) */
+  py::array numpyViewOf(anari::DataType type, void *ptr,
+                        const std::vector<uint64_t> &dims,
+                        uint64_t elementStride=0);
+  /*! returns the anari data type for a given object type name as
+      used in anariNewObject() (eg, "geometry"); or ANARI_OBJECT if
+      not a known core type */
+  anari::DataType objectTypeFromName(const std::string &objectType);
+  /*! returns true if given type is an anari object handle type */
+  bool isObjectType(anari::DataType type);
+  /*! sets a (non-object) parameter of any anari type, on any anari
+      object (including the device itself) */
+  void setParameterGeneric(anari::Device device, anari::Object object,
+                           const char *name, anari::DataType type,
+                           const py::handle &value);
+  /*! queries property 'name' of given type on any anari object
+      (including the device); returns None if not available */
+  py::object queryProperty(anari::Device device, anari::Object object,
+                           const std::string &name, anari::DataType type,
+                           int waitMask);
+  /*! converts a python list of numbers (possibly nested) to a numpy
+      array, so it can be used wherever a py::buffer is expected */
+  py::buffer listToNumpy(const py::list &list);
+
   /*! base class for any anari object type such as a light, a
       material, renderg,e tcpp */
   struct Object : public std::enable_shared_from_this<Object> {
@@ -52,6 +88,31 @@ namespace pynari {
                     const std::string &stringValue);
     void set_string_notype(const char *name, //int type,
                            const std::string &stringValue);
+    /*! generic fall-back for setting a parameter of any (non-object)
+        anari data type from any python value (scalar, tuple, list,
+        numpy array); this is what the type-specific setters fall
+        back to for types they do not handle themselves */
+    void set_generic(const char *name, int type,
+                     const py::object &value);
+    void unsetParameter(const char *name);
+    void unsetAllParameters();
+
+    /*! queries a property of this object; returns None if the
+        property is not available */
+    py::object getProperty(const std::string &name, int type,
+                           int waitMask);
+
+    /*! maps a parameter array (anariMapParameterArray<N>D), and
+        returns a numpy view into the mapped memory; must be
+        followed by unmapParameterArray() */
+    py::array mapParameterArray(const std::string &name, int type,
+                                const std::vector<uint64_t> &dims);
+    void unmapParameterArray(const std::string &name);
+
+    /*! increases the app's reference count on this object; every
+        retain() needs a matching release() before the object
+        actually releases its anari handle */
+    void retain();
 
     /*! DEPRECATED for compatibility only! */
     void setArray_list(const char *name, int type, 
@@ -65,12 +126,12 @@ namespace pynari {
                          const py::list &list);
     void setArray1D_np(const char *name, int type, 
                        const py::buffer &buffer);
-    // void setArray2D_list(const char *name, int type, 
-    //                      const py::list &list);
+    void setArray2D_list(const char *name, int type, 
+                         const py::list &list);
+    void setArray3D_list(const char *name, int type, 
+                         const py::list &list);
     void setArray2D_np(const char *name, int type, 
                        const py::buffer &buffer);
-    // void setArray3D_list(const char *name, int type, 
-    //                      const py::list &list);
     void setArray3D_np(const char *name, int type, 
                        const py::buffer &buffer);
     void set_box1(const char *name, int type,
@@ -147,6 +208,32 @@ namespace pynari {
     
     Device::SP    device;
     anari::Object handle = {};
+    /*! number of references the *app* holds on this object (1 after
+        creation, +1 for each retain(), -1 for each release()) */
+    int           appRefCount = 1;
+  };
+
+  /*! returns true if the given python list contains (only)
+      pynari objects, ie, should become an array of object handles */
+  bool isListOfObjects(const py::list &list);
+
+  /*! an object created through the generic anariNewObject() call -
+      ie, either a core type created by name, or an extension object
+      type that pynari does not otherwise know about */
+  struct GenericObject : public Object {
+    typedef std::shared_ptr<GenericObject> SP;
+    
+    GenericObject(Device::SP device,
+                  const std::string &objectType,
+                  const std::string &subtype);
+    ~GenericObject() override;
+    std::string toString() const override
+    { return "pynari::GenericObject("+objectType+":"+subtype+")"; }
+    ANARIDataType anariType() const override { return dataType; }
+
+    const std::string     objectType;
+    const std::string     subtype;
+    const anari::DataType dataType;
   };
   
 }

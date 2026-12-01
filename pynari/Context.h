@@ -49,12 +49,18 @@ namespace pynari {
   struct Context {
     typedef std::shared_ptr<Context> SP;
     
-    Context(const std::string &libName, const std::string &subName);
+    Context(const std::string &libName, const std::string &subName,
+            const py::dict &initializers = py::dict());
     
     virtual ~Context();
 
     static SP create(const std::string &libName, const std::string &devName);
 
+    /*! generic anariNewObject(); for core object types this
+        returns the matching pynari object type (eg, a Geometry),
+        for all other types a GenericObject */
+    std::shared_ptr<Object> newObject(const std::string &objectType,
+                                      const std::string &subtype);
     std::shared_ptr<World> newWorld();
     std::shared_ptr<Group> newGroup(const py::list &list);
     // std::shared_ptr<Group> newGroup(const py::list &list);
@@ -75,6 +81,8 @@ namespace pynari {
                                             const py::list &list); 
     std::shared_ptr<Array> newArray1D_objects(int type,
                                             const py::list &list);
+    std::shared_ptr<Array> newArray2D_list(int type, const py::list &list);
+    std::shared_ptr<Array> newArray3D_list(int type, const py::list &list);
     std::shared_ptr<Material> newMaterial(const std::string &type);
     std::shared_ptr<Light> newLight(const std::string &type);
 
@@ -99,6 +107,13 @@ namespace pynari {
     void set_ulong(const char *name,
                    int type,
                    uint64_t v);
+    /*! DEVICE setParameter for any (non-object) type */
+    void set_generic(const char *name, int type, const py::object &value);
+    void unsetParameter(const char *name);
+    void unsetAllParameters();
+    py::object getProperty(const std::string &name, int type, int waitMask);
+    void loadModule(const std::string &name);
+    void unloadModule(const std::string &name);
     void commit();
 
     /*! this gets called if - and only if - the python app calls
@@ -114,5 +129,12 @@ namespace pynari {
   };
 
   std::shared_ptr<Context> createContext(const std::string &libName,
-					 const std::string &devName="default");
+					 const std::string &devName="default",
+                                         const py::dict &initializers
+                                         = py::dict());
+  /*! anariGetDeviceSubtypes() for the given library */
+  std::vector<std::string> getDeviceSubtypes(const std::string &libName);
+  /*! anariGetDeviceExtensions() for given library and device subtype */
+  std::vector<std::string> getDeviceExtensions(const std::string &libName,
+                                               const std::string &devName);
 }

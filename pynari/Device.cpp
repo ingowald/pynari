@@ -28,9 +28,10 @@ namespace pynari {
     return std::stoi(env);
   }
   
-  Device::Device(anari::Device handle)
-    : handle(handle),
-      warnMissingReleases(getFromEnv("PYNARI_WARN_MISSING_RELEASES"))
+  Device::Device(anari::Library library, anari::Device handle)
+    : warnMissingReleases(getFromEnv("PYNARI_WARN_MISSING_RELEASES")),
+      handle(handle),
+      library(library)
   {}
 
   Device::~Device()

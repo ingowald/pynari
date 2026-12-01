@@ -29,6 +29,11 @@ namespace pynari {
     Array(Device::SP device, anari::DataType type,
           const std::vector<Object::SP> &list);
     virtual ~Array();
+
+    /*! maps the array, and returns a numpy view into its memory;
+        must be followed by unmap() */
+    py::array map();
+    void unmap();
     std::string toString() const override { return "pynari::Array"; }
 
     ANARIDataType anariType() const override
@@ -45,6 +50,8 @@ namespace pynari {
     int                   nDims  = -1;
     anari::DataType const elementType;
     int                   numObjects = 0;
+    /*! number of elements in each dimension (x first) */
+    std::vector<uint64_t> dims;
   };
 
 }

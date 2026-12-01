@@ -19,115 +19,80 @@
 
 namespace pynari {
 
-  template<typename T, int D>
-  anari::Array importArrayT(anari::Device device,
-                            ANARIDataType anariType,
-                            const py::buffer_info &info,
-                            const py::buffer &buffer,
-                            uint64_t const nDims)
+  /*! creates an anari array of given type and dimensionality from a
+      python buffer (eg, a numpy array); the buffer gets converted to
+      the scalar type matching the anari type if required. Returns
+      the anari handle, and writes the per-dimension element counts
+      into 'dims' */
+  anari::Array importArray(anari::Device device,
+                           anari::DataType type,
+                           const py::buffer &buffer,
+                           int const nDims,
+                           std::vector<uint64_t> &dims)
   {
-    py::array_t<T> asArray = py::cast<py::array_t<T>>(buffer);
-    uint64_t numScalarsInArray = 1;
-    for (int i=0;i<info.ndim;i++) {
-      numScalarsInArray *= (int)info.shape[i];
-    }
-    anari::Array handle = 0;
+    py::dtype dt = numpyDTypeOf(type);
+    py::array arr = py::array::ensure(buffer);
+    if (!arr)
+      throw std::runtime_error("#pynari: could not convert buffer to array");
+    arr = py::array(arr.attr("astype")(dt,py::arg("order")="C",
+                                       py::arg("copy")=false));
+    const uint64_t D = anari::componentsOf(type);
+    const uint64_t numScalarsInArray = arr.size();
+    const int ndim = (int)arr.ndim();
+    auto shape = [&](int i) { return (uint64_t)arr.shape(i); };
+    
     if (nDims == 1) {
-      handle = anari::newArray1D(device,anariType,numScalarsInArray/D);
+      if (numScalarsInArray % D)
+        throw std::runtime_error("#pynari: number of scalars in array is not "
+                                 "a multiple of the number of components of "
+                                 +to_string(type));
+      dims = { numScalarsInArray/D };
     } else if (nDims == 2) {
-      if (info.ndim == 2 && D == 1)
-        handle = anari::newArray2D(device,anariType,
-                                   info.shape[1],
-                                   info.shape[0]);
-      else if (info.ndim == 3 && info.shape[2] == D)
-        handle = anari::newArray2D(device,anariType,
-                                   info.shape[1],
-                                   info.shape[0]);
+      if (ndim == 2 && D == 1)
+        dims = { shape(1), shape(0) };
+      else if (ndim == 3 && shape(2) == D)
+        dims = { shape(1), shape(0) };
       else
         throw std::runtime_error("cannot create array of this dim and shape!?");
     } else if (nDims == 3) {
-      if (info.ndim == 3 && D == 1)
-        // this is an array of scalars
-        handle = anari::newArray3D(device,anariType,
-                                   info.shape[2],
-                                   info.shape[1],
-                                   info.shape[0]);
-      else if (info.ndim == 4 && info.shape[3] == D)
-        handle = anari::newArray3D(device,anariType,
-                                   info.shape[2],
-                                   info.shape[1],
-                                   info.shape[0]);
+      if (ndim == 3 && D == 1)
+        dims = { shape(2), shape(1), shape(0) };
+      else if (ndim == 4 && shape(3) == D)
+        dims = { shape(2), shape(1), shape(0) };
       else
         throw std::runtime_error("cannot create array of this dim and shape!?");
     } else {
       throw std::runtime_error("invalid array dimensionality");
     }
+
+    anari::Array handle = 0;
+    if (nDims == 1)
+      handle = anari::newArray1D(device,type,dims[0]);
+    else if (nDims == 2)
+      handle = anari::newArray2D(device,type,dims[0],dims[1]);
+    else
+      handle = anari::newArray3D(device,type,dims[0],dims[1],dims[2]);
+    
     void *ptr = anariMapArray(device,handle);
-    auto buf = asArray.request();
-    const T *elems = (T*)buf.ptr;
-    ::memcpy(ptr,elems,numScalarsInArray*sizeof(T));
+    // note: do not use arr.itemsize() here - older pybind11 versions
+    // read that from a numpy struct field that moved in numpy 2.x. We
+    // converted to the matching scalar type above, so we know the size.
+    const uint64_t scalarSize = anari::sizeOf(type)/D;
+    ::memcpy(ptr,arr.data(),numScalarsInArray*scalarSize);
     anariUnmapArray(device,handle);
     return handle;
   }
   
-  anari::Array importArray(anari::Device device,
-                           anari::DataType type,
-                           const py::buffer_info &info,
-                           const py::buffer &buffer,
-                           int const nDims)
-  {
-    switch (type) {
-    case ANARI_FLOAT32:
-      return importArrayT<float,1>(device,ANARI_FLOAT32,info,buffer,nDims);
-    case ANARI_FLOAT32_VEC2:
-      return importArrayT<float,2>(device,ANARI_FLOAT32_VEC2,info,buffer,nDims);
-    case ANARI_FLOAT32_VEC3:
-      return importArrayT<float,3>(device,ANARI_FLOAT32_VEC3,info,buffer,nDims);
-    case ANARI_FLOAT32_VEC4:
-      return importArrayT<float,4>(device,ANARI_FLOAT32_VEC4,info,buffer,nDims);
-      
-    case ANARI_UINT32:
-      return importArrayT<uint32_t,1>(device,ANARI_UINT32,info,buffer,nDims);
-    case ANARI_UINT32_VEC2:
-      return importArrayT<uint32_t,2>(device,ANARI_UINT32_VEC2,info,buffer,nDims);
-    case ANARI_UINT32_VEC3:
-      return importArrayT<uint32_t,3>(device,ANARI_UINT32_VEC3,info,buffer,nDims);
-    case ANARI_UINT32_VEC4:
-      return importArrayT<uint32_t,4>(device,ANARI_UINT32_VEC4,info,buffer,nDims);
-
-    case ANARI_UINT8:
-      return importArrayT<uint8_t,1>(device,ANARI_UINT8,info,buffer,nDims);
-    case ANARI_UINT8_VEC2:
-      return importArrayT<uint8_t,2>(device,ANARI_UINT8_VEC2,info,buffer,nDims);
-    case ANARI_UINT8_VEC3:
-      return importArrayT<uint8_t,3>(device,ANARI_UINT8_VEC3,info,buffer,nDims);
-    case ANARI_UINT8_VEC4:
-      return importArrayT<uint8_t,4>(device,ANARI_UINT8_VEC4,info,buffer,nDims);
-
-    case ANARI_INT32:
-      return importArrayT<uint32_t,1>(device,ANARI_INT32,info,buffer,nDims);
-    case ANARI_INT32_VEC2:
-      return importArrayT<uint32_t,2>(device,ANARI_INT32_VEC2,info,buffer,nDims);
-    case ANARI_INT32_VEC3:
-      return importArrayT<uint32_t,3>(device,ANARI_INT32_VEC3,info,buffer,nDims);
-    case ANARI_INT32_VEC4:
-      return importArrayT<uint32_t,4>(device,ANARI_INT32_VEC4,info,buffer,nDims);
-    default:
-      throw std::runtime_error("un-implemented array type of "+std::to_string(type));
-    }
-  }
-  
   Array::Array(Device::SP device,
-               int dims,
+               int numDims,
                anari::DataType type,
                const py::buffer &buffer)
     : Object(device),
-      nDims(dims),
+      nDims(numDims),
       elementType(type),
       numObjects(0)
   {
-    py::buffer_info info = buffer.request();
-    this->handle = importArray(device->handle,type,info,buffer,nDims);
+    this->handle = importArray(device->handle,type,buffer,nDims,dims);
     PYNARI_TRACK_LEAKS(std::cout << "@pynari: created DATA-array"
                        << std::endl);
   }
@@ -140,6 +105,7 @@ namespace pynari {
       numObjects(objects.size())
   {
     nDims = 1;
+    dims = { (uint64_t)objects.size() };
     anari::Array1D array
       = anari::newArray1D(device->handle,
                           type,
@@ -160,6 +126,26 @@ namespace pynari {
     anariUnmapArray(device->handle,array);
   }
 
+  py::array Array::map()
+  {
+    if (!handle || !device)
+      throw std::runtime_error("#pynari: map() called on released array");
+    if (isObjectType(elementType))
+      throw std::runtime_error("#pynari: arrays of objects cannot be mapped "
+                               "to numpy");
+    void *ptr = anariMapArray(device->handle,(anari::Array)handle);
+    if (!ptr)
+      throw std::runtime_error("#pynari: device could not map array");
+    return numpyViewOf(elementType,ptr,dims);
+  }
+
+  void Array::unmap()
+  {
+    if (!handle || !device)
+      throw std::runtime_error("#pynari: unmap() called on released array");
+    anariUnmapArray(device->handle,(anari::Array)handle);
+  }
+  
   Array::~Array()
   {
     /* do NOT anariRelease() our handle here, for two reasons: First,

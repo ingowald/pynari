@@ -94,14 +94,18 @@ namespace pynari {
     return cachedValue;
   }
   
-  anari::Device createDevice(std::string libName,
-                             const std::string devName)
+  std::string resolveLibName(std::string libName)
   {
     if (libName == "default" || libName == "<default>") {
       char *envLib = getenv("ANARI_LIBRARY");
-      libName = envLib ? envLib : "barney";
       libName = envLib ? envLib : DEFAULT_DEVICE;
     }
+    return libName;
+  }
+
+  anari::Library loadLibrary(std::string libName)
+  {
+    libName = resolveLibName(libName);
     if (logging_enabled())
     std::cout << OWL_TERMINAL_LIGHT_GREEN
               << "#pynari: looking for _system_ installed ANARI device '"
@@ -113,16 +117,83 @@ namespace pynari {
     if (!library)
       throw std::runtime_error("pynari: could not load anari library '"
                                +libName+"'");
-    anari::Device _device
-      = anari::newDevice(library, devName.c_str());
-    // anariCommitParameters(_device,_device);
-    return _device;
+    return library;
+  }
+  
+  /*! creates a device; if initializers are given (as a dict of
+      name:(type,value)), uses anariNewInitializedDevice() */
+  std::pair<anari::Library,anari::Device>
+  createDevice(const std::string &libName,
+               const std::string &devName,
+               const py::dict &initializers)
+  {
+    anari::Library library = loadLibrary(libName);
+    anari::Device _device = 0;
+    if (initializers.empty()) {
+      _device = anari::newDevice(library, devName.c_str());
+    } else {
+      std::vector<std::string> names;
+      std::vector<std::string> strings;
+      std::vector<std::vector<uint8_t>> values;
+      names.reserve(initializers.size());
+      strings.reserve(initializers.size());
+      values.reserve(initializers.size());
+      std::vector<ANARIParameterValue> params;
+      for (auto item : initializers) {
+        py::tuple typeAndValue = item.second.cast<py::tuple>();
+        if (typeAndValue.size() != 2)
+          throw std::runtime_error("#pynari: device initializers have to "
+                                   "be given as {name: (type, value)}");
+        names.push_back(item.first.cast<std::string>());
+        anari::DataType type = typeAndValue[0].cast<int>();
+        const void *value = nullptr;
+        if (type == ANARI_STRING) {
+          strings.push_back(typeAndValue[1].cast<std::string>());
+          value = strings.back().c_str();
+        } else {
+          values.push_back(toAnariBytes(type,typeAndValue[1]));
+          value = values.back().data();
+        }
+        params.push_back({names.back().c_str(),type,value});
+      }
+      params.push_back({nullptr,ANARI_UNKNOWN,nullptr});
+      _device = anariNewInitializedDevice(library, devName.c_str(),
+                                          params.data());
+    }
+    if (!_device)
+      throw std::runtime_error("pynari: could not create anari device '"
+                               +devName+"'");
+    return { library, _device };
   }
 
-  Context::Context(const std::string &explicitLibName, const std::string &subName)
+  std::vector<std::string> getDeviceSubtypes(const std::string &libName)
   {
+    anari::Library library = loadLibrary(libName);
+    std::vector<std::string> ret;
+    const char **list = anariGetDeviceSubtypes(library);
+    if (list) while (*list) ret.push_back(*list++);
+    anari::unloadLibrary(library);
+    return ret;
+  }
+  
+  std::vector<std::string> getDeviceExtensions(const std::string &libName,
+                                               const std::string &devName)
+  {
+    anari::Library library = loadLibrary(libName);
+    std::vector<std::string> ret;
+    const char **list = anariGetDeviceExtensions(library,devName.c_str());
+    if (list) while (*list) ret.push_back(*list++);
+    anari::unloadLibrary(library);
+    return ret;
+  }
+
+  Context::Context(const std::string &explicitLibName,
+                   const std::string &subName,
+                   const py::dict &initializers)
+  {
+    auto libAndDevice = createDevice(explicitLibName,subName,initializers);
     this->device
-      = std::make_shared<Device>(createDevice(explicitLibName,subName));
+      = std::make_shared<Device>(libAndDevice.first,libAndDevice.second);
   }
     
   Context::~Context()
@@ -144,6 +215,29 @@ namespace pynari {
     device = {};
   }
 
+  std::shared_ptr<Object>
+  Context::newObject(const std::string &objectType,
+                     const std::string &subtype)
+  {
+    switch (objectTypeFromName(objectType)) {
+    case ANARI_CAMERA:        return newCamera(subtype);
+    case ANARI_FRAME:         return newFrame();
+    case ANARI_GEOMETRY:      return newGeometry(subtype);
+    case ANARI_GROUP:         return newGroup(py::list());
+    case ANARI_INSTANCE:      return newInstance(subtype);
+    case ANARI_LIGHT:         return newLight(subtype);
+    case ANARI_MATERIAL:      return newMaterial(subtype);
+    case ANARI_RENDERER:      return newRenderer(subtype);
+    case ANARI_SURFACE:       return newSurface();
+    case ANARI_SAMPLER:       return newSampler(subtype);
+    case ANARI_SPATIAL_FIELD: return newSpatialField(subtype);
+    case ANARI_VOLUME:        return newVolume(subtype);
+    case ANARI_WORLD:         return newWorld();
+    default:
+      return std::make_shared<GenericObject>(device,objectType,subtype);
+    }
+  }
+  
   std::shared_ptr<World>
   Context::newWorld()
   {
@@ -239,6 +333,8 @@ namespace pynari {
   std::shared_ptr<Array>
   Context::newArray1D_objects(int type, const py::list &list)
   {
+    if (!isListOfObjects(list))
+      return device->newArray1D(type,listToNumpy(list));
     std::vector<Object::SP> objects;
     for (auto item : list) {
       Object::SP object = item.cast<Object::SP>();
@@ -247,6 +343,14 @@ namespace pynari {
     }
     return std::make_shared<Array>(device,(anari::DataType)type,objects);
   }
+  
+  std::shared_ptr<Array>
+  Context::newArray2D_list(int type, const py::list &list)
+  { return device->newArray2D(type,listToNumpy(list)); }
+  
+  std::shared_ptr<Array>
+  Context::newArray3D_list(int type, const py::list &list)
+  { return device->newArray3D(type,listToNumpy(list)); }
   
   std::shared_ptr<Group>
   Context::newGroup(const py::list &list)
@@ -271,8 +375,9 @@ namespace pynari {
   { return device->newArray3D(type,buffer); }
   
   std::shared_ptr<Context> createContext(const std::string &libName,
-                                         const std::string &subName)
-  { return std::make_shared<Context>(libName,subName); }
+                                         const std::string &subName,
+                                         const py::dict &initializers)
+  { return std::make_shared<Context>(libName,subName,initializers); }
 
   /*! allows to query whether the user has already explicitly called
     contextDestroy. if so, any releases of handles are no longer
@@ -396,10 +501,54 @@ namespace pynari {
       return anari::setParameter(device->handle,device->handle,name,
                                  (float)v);
     default:
-      throw std::runtime_error
-        (std::string(__PRETTY_FUNCTION__)
-         +" unsupported type "+to_string((anari::DataType)type));
+      return set_generic(name,type,py::cast(v));
     }
+  }
+
+  static void throwIfDeviceReleased(const Device::SP &device)
+  {
+    if (!device || !device->handle)
+      throw std::runtime_error("#pynari: device has already been released");
+  }
+  
+  void Context::set_generic(const char *name, int type,
+                            const py::object &value)
+  {
+    throwIfDeviceReleased(device);
+    setParameterGeneric(device->handle,device->handle,name,
+                        (anari::DataType)type,value);
+  }
+  
+  void Context::unsetParameter(const char *name)
+  {
+    throwIfDeviceReleased(device);
+    anariUnsetParameter(device->handle,device->handle,name);
+  }
+  
+  void Context::unsetAllParameters()
+  {
+    throwIfDeviceReleased(device);
+    anariUnsetAllParameters(device->handle,device->handle);
+  }
+  
+  py::object Context::getProperty(const std::string &name, int type,
+                                  int waitMask)
+  {
+    throwIfDeviceReleased(device);
+    return queryProperty(device->handle,device->handle,name,
+                         (anari::DataType)type,waitMask);
+  }
+  
+  void Context::loadModule(const std::string &name)
+  {
+    throwIfDeviceReleased(device);
+    anari::loadModule(device->library,name.c_str());
+  }
+  
+  void Context::unloadModule(const std::string &name)
+  {
+    throwIfDeviceReleased(device);
+    anari::unloadModule(device->library,name.c_str());
   }
 
   void Context::commit()

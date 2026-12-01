@@ -45,10 +45,28 @@ namespace pynari {
   std::string Frame::toString() const
   { return "pynari::Frame"; }
   
-  void Frame::render()
+  void Frame::render(bool wait)
   {
+    if (!handle || !device)
+      throw std::runtime_error("#pynari: render() on released frame");
     anariRenderFrame(device->handle, (ANARIFrame)handle);
-    anariFrameReady(device->handle, (ANARIFrame)handle, ANARI_WAIT);
+    if (wait)
+      anariFrameReady(device->handle, (ANARIFrame)handle, ANARI_WAIT);
+  }
+
+  bool Frame::ready(int waitMask)
+  {
+    if (!handle || !device)
+      throw std::runtime_error("#pynari: ready() on released frame");
+    return anariFrameReady(device->handle, (ANARIFrame)handle,
+                           (ANARIWaitMask)waitMask);
+  }
+
+  void Frame::discard()
+  {
+    if (!handle || !device)
+      throw std::runtime_error("#pynari: discard() on released frame");
+    anariDiscardFrame(device->handle, (ANARIFrame)handle);
   }
 
   uint64_t Frame::map(const std::string &channel)
