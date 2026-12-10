@@ -118,46 +118,87 @@ target_link_libraries(pynari
   anari::anari
   )
 
-set(PYNARI_BUILD_FOR_PIP OFF)
+if (PYNARI_EMBED_BARNEY)
+  # link the static per-backend barney devices, and generate a header
+  # that tells Context.cpp which ones are available (in which order to
+  # try them)
+  set(PYNARI_EMBEDDED_BARNEY_BACKEND_LIST "")
+  foreach (backend ${PYNARI_EMBED_BARNEY_BACKENDS})
+    # (static library target built by barney, see PYNARI_BARNEY_SOURCE_DIR)
+    if (NOT TARGET anari_library_barney_${backend}_static)
+      message(FATAL_ERROR
+        "PYNARI_EMBED_BARNEY: barney did not build backend '${backend}'"
+        " (no target anari_library_barney_${backend}_static) - are that"
+        " backend's dependencies (eg, CUDA for optix) available?")
+    endif()
+    target_link_libraries(pynari PRIVATE anari_library_barney_${backend}_static)
+    string(APPEND PYNARI_EMBEDDED_BARNEY_BACKEND_LIST " F(${backend})")
+  endforeach()
+  configure_file(embeddedBarney.h.in
+    ${CMAKE_CURRENT_BINARY_DIR}/pynari/embeddedBarney.h @ONLY)
+  target_include_directories(pynari PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+  target_compile_definitions(pynari PRIVATE PYNARI_EMBED_BARNEY=1)
+  message("pynari: embedding barney backends: ${PYNARI_EMBED_BARNEY_BACKENDS}")
+endif()
+
+# building for a pip wheel: install the module, its runtime
+# dependencies, and the package's __init__.py into a 'pynari/'
+# package directory. Defaults to ON when built through
+# scikit-build-core (ie, 'pip install .' or 'pip wheel .'), which
+# defines SKBUILD.
+if (DEFINED SKBUILD)
+  set(PYNARI_BUILD_FOR_PIP_DEFAULT ON)
+else()
+  set(PYNARI_BUILD_FOR_PIP_DEFAULT OFF)
+endif()
+option(PYNARI_BUILD_FOR_PIP "build/install for a python wheel"
+  ${PYNARI_BUILD_FOR_PIP_DEFAULT})
 message("PYNARI_BUILD_FOR_PIP ${PYNARI_BUILD_FOR_PIP}")
 if (PYNARI_BUILD_FOR_PIP)
-find_package(barney)
+  if (NOT PYNARI_EMBED_BARNEY)
+    find_package(barney REQUIRED)
+  endif()
   message("building for pip...")
   if (APPLE)
     set_target_properties(pynari PROPERTIES INSTALL_RPATH "@loader_path")
   else()
     set_target_properties(pynari PROPERTIES INSTALL_RPATH "$ORIGIN")
   endif()
+  # runtime libraries to bundle with the module. note all install
+  # rules here are in component 'pynari', which is the only one the
+  # wheel build installs (see pyproject.toml) - so that, eg, an
+  # embedded barney's own install rules don't end up in the wheel
+  set(PYNARI_PIP_RUNTIME_DEPS anari::anari)
+  if (NOT PYNARI_EMBED_BARNEY)
+    list(APPEND PYNARI_PIP_RUNTIME_DEPS
+      barney::barney
+      barney::anari_library_barney)
+  endif()
   install(
-    IMPORTED_RUNTIME_ARTIFACTS
-    pynari
-    barney::barney
-    barney::anari_library_barney
-    anari::anari
-    
+    IMPORTED_RUNTIME_ARTIFACTS ${PYNARI_PIP_RUNTIME_DEPS}
     LIBRARY DESTINATION ${CMAKE_INSTALL_PREFIX}/pynari
     RUNTIME DESTINATION ${CMAKE_INSTALL_PREFIX}/pynari
-#    ARCHIVE DESTINATION ${CMAKE_INSTALL_PREFIX}/pynari
+    COMPONENT pynari
     )
   install(
     TARGETS pynari
     LIBRARY DESTINATION ${CMAKE_INSTALL_PREFIX}/pynari
     RUNTIME DESTINATION ${CMAKE_INSTALL_PREFIX}/pynari
     ARCHIVE DESTINATION ${CMAKE_INSTALL_PREFIX}/pynari
+    COMPONENT pynari
     )
+  # note(iw): the reason we store this as 'becomes.__init__.py' in the
+  # source tree is because we want this file to be 'recognized' by
+  # python _only_ when installed through a pip package. If it is
+  # called __init__.py in the source tree, python will try to call it
+  # even if we run on a local build that's not a pip package, which
+  # will fail.
   install(
-  # note(iw): the reason we store this as 'becomes.__init__.py'
-  # in the source tree is because we want this file to be
-  # 'recognized' by python _only_ when installed through a pip
-  # package. If it is called __init__.py in the source
-  # tree, python will try to call it even if we run on a
-  # local build that's not a pip package, which will
-  # fail.
     FILES becomes.__init__.py
     RENAME __init__.py
-    # where to put it - we want this in <install>/pynari
     # $(install_dir)/<packagename(=pynari)>/__init__.py
     DESTINATION ${CMAKE_INSTALL_PREFIX}/pynari
+    COMPONENT pynari
     )
 else()
   include(GNUInstallDirs)

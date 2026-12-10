@@ -1,0 +1,64 @@
+[build-system]
+requires = ["scikit-build-core>=0.11", "numpy"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "pynari"
+dynamic = ["version"]
+description = "Python bindings for the Khronos ANARI rendering API"
+readme = "README.md"
+license = "Apache-2.0"
+authors = [{ name = "Ingo Wald" }]
+requires-python = ">=3.9"
+dependencies = ["numpy"]
+keywords = ["anari", "rendering", "ray tracing", "visualization", "khronos"]
+classifiers = [
+  "Programming Language :: C++",
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Graphics :: 3D Rendering",
+  "Topic :: Scientific/Engineering :: Visualization",
+]
+
+[project.urls]
+Homepage = "https://github.com/ingowald/pynari"
+Repository = "https://github.com/ingowald/pynari"
+Issues = "https://github.com/ingowald/pynari/issues"
+
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+cmake.version = ">=3.28"
+cmake.build-type = "Release"
+build-dir = "build/{wheel_tag}"
+# the python package (pynari/__init__.py, the native module, and the
+# bundled anari/barney libraries) gets assembled entirely by cmake's
+# install step (see PYNARI_BUILD_FOR_PIP in pynari/CMakeLists.txt);
+# don't let scikit-build-core auto-discover pynari/ (which holds the
+# C++ sources) as a python package
+wheel.packages = []
+# only install pynari's own files (eg, not those of an embedded barney)
+install.components = ["pynari"]
+# keep the sdist to what's needed for building
+sdist.exclude = [
+  "bin/",
+  "build*/",
+  "jmb/",
+  "samples/",
+  "testing/",
+  "viewer/",
+  "*.jpg",
+  "*.png",
+  ".github/",
+  "external/pybind11/tests/",
+  "external/pybind11/docs/",
+]
+
+[tool.scikit-build.metadata.version]
+# single source of truth for the version is the top-level CMakeLists.txt
+provider = "scikit_build_core.metadata.regex"
+input = "CMakeLists.txt"
+regex = '''(?sx)
+  set\(PYNARI_VERSION_MAJOR\s+(?P<major>\d+)\).*?
+  set\(PYNARI_VERSION_MINOR\s+(?P<minor>\d+)\).*?
+  set\(PYNARI_VERSION_PATCH\s+(?P<patch>\d+)\)
+'''
+result = "{major}.{minor}.{patch}"

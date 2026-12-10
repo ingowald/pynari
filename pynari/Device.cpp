@@ -149,7 +149,9 @@ namespace pynari {
       std::cout << "#pynari: releasing anari device" << std::endl;
     anari::release(this->handle, this->handle);
     handle = nullptr;
-    anari::unloadLibrary(library);
+    // (an embedded device was not created from a library)
+    if (library)
+      anari::unloadLibrary(library);
     library = nullptr;
   }
 

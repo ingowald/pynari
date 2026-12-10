@@ -62,6 +62,36 @@ if (NOT (TARGET stb_image))
   add_subdirectory(external/stb_image  EXCLUDE_FROM_ALL)
 endif()
 
+# ------------------------------------------------------------------
+# optionally embed barney: statically link barney's ANARI device into
+# the pynari module, and use it for newDevice('default') whenever no
+# ANARI_LIBRARY is set - so a wheel built this way renders without
+# needing any separately installed (or dynamically loaded) device.
+# ------------------------------------------------------------------
+option(PYNARI_EMBED_BARNEY
+  "statically link barney's ANARI device into pynari, and use it as 'default' device"
+  OFF)
+set(PYNARI_EMBED_BARNEY_BACKENDS "optix;cpu" CACHE STRING
+  "barney backends to embed, in the order in which they get tried at runtime")
+set(PYNARI_BARNEY_SOURCE_DIR "" CACHE PATH
+  "barney source tree; with PYNARI_EMBED_BARNEY, barney gets built from this as part of pynari")
+if (PYNARI_EMBED_BARNEY)
+  if (NOT PYNARI_BARNEY_SOURCE_DIR)
+    message(FATAL_ERROR "PYNARI_EMBED_BARNEY requires PYNARI_BARNEY_SOURCE_DIR "
+      "(the barney source tree to build barney from)")
+  endif()
+  foreach (backend cpu cuda optix hip hiprt)
+    string(TOUPPER ${backend} BACKEND)
+    if (${backend} IN_LIST PYNARI_EMBED_BARNEY_BACKENDS)
+      set(BARNEY_BACKEND_${BACKEND} ON CACHE BOOL "" FORCE)
+    else()
+      set(BARNEY_BACKEND_${BACKEND} OFF CACHE BOOL "" FORCE)
+    endif()
+  endforeach()
+  # EXCLUDE_FROM_ALL: only build the parts of barney pynari links to
+  add_subdirectory(${PYNARI_BARNEY_SOURCE_DIR} embedded_barney EXCLUDE_FROM_ALL)
+endif()
+
 add_subdirectory(pynari)
 
 # ------------------------------------------------------------------

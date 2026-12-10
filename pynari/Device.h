@@ -60,7 +60,8 @@ namespace pynari {
     const bool warnMissingReleases;
     anari::Device handle = 0;
     /*! the library this device was created from; needed for
-        loading/unloading modules */
+        loading/unloading modules. null for the embedded barney
+        device, which does not come from a library */
     anari::Library library = 0;
   };
 
