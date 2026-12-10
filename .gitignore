@@ -40,3 +40,7 @@ Session.vim
 __pycache__
 /bunny_cloud.vdb
 /Class 3 malocclusion
+wheelhouse
+# (build* above is meant for build dirs, not for these build scripts)
+!docker/wheels/build-*.sh
+!scripts/build-*.ps1
