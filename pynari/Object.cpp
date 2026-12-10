@@ -97,6 +97,7 @@ namespace pynari {
       PYNARI_K4(ANARI_UFIXED16, SK_UINT)
       PYNARI_K4(ANARI_UFIXED32, SK_UINT)
       PYNARI_K4(ANARI_UFIXED64, SK_UINT)
+      PYNARI_K4(ANARI_FLOAT16, SK_FLOAT)
       PYNARI_K4(ANARI_FLOAT32, SK_FLOAT)
       PYNARI_K4(ANARI_FLOAT64, SK_FLOAT)
 #undef PYNARI_K4
@@ -234,21 +235,26 @@ namespace pynari {
                           const py::handle &_v)
   {
     py::object v = py::reinterpret_borrow<py::object>(_v);
-    if (kind != SK_FLOAT && py::isinstance<py::float_>(v)) {
-      // integer-typed parameter given as a float. this can happen
-      // even if the app passed an int, because (since pybind11 3.x)
-      // the float overloads of setParameter also match python ints;
-      // accept such values as long as they're integral
+    if (kind != SK_FLOAT && !PyIndex_Check(v.ptr())) {
+      // integer-typed value given as a non-integer (eg, a python
+      // float, or a numpy float32): accept it only if it is integral,
+      // never silently truncate it
       double d = v.cast<double>();
       if (d != std::floor(d))
         throw std::runtime_error("#pynari: cannot set non-integer value " +
                                  std::to_string(d) +
                                  " on an integer-typed parameter");
-      v = py::int_(v); // exact, unlike a cast through long long
+      v = py::int_(py::float_(d)); // exact, unlike a cast through long long
     }
     if (kind == SK_FLOAT) {
       double d = v.cast<double>();
-      if (size == 4) {
+      if (size == 2) {
+        // let numpy do the float->half conversion
+        py::object np = py::module_::import("numpy");
+        uint16_t h =
+            np.attr("float16")(d).attr("view")("uint16").cast<uint16_t>();
+        memcpy(dst, &h, 2);
+      } else if (size == 4) {
         float f = (float)d;
         memcpy(dst, &f, 4);
       } else if (size == 8)
@@ -257,6 +263,13 @@ namespace pynari {
         throw std::runtime_error("#pynari: unsupported float size");
     } else if (kind == SK_SINT) {
       int64_t i = v.cast<int64_t>();
+      if (size < 8) {
+        const int64_t hi = (int64_t(1) << (8 * size - 1)) - 1;
+        if (i < -hi - 1 || i > hi)
+          throw std::runtime_error(
+              "#pynari: value " + std::to_string(i) + " out of range for a " +
+              std::to_string(8 * size) + "-bit signed integer");
+      }
       switch (size) {
       case 1: {
         int8_t x = (int8_t)i;
@@ -277,7 +290,14 @@ namespace pynari {
       default: throw std::runtime_error("#pynari: unsupported int size");
       }
     } else {
+      if (v.cast<py::int_>() < py::int_(0))
+        throw std::runtime_error("#pynari: cannot set negative value on an "
+                                 "unsigned parameter");
       uint64_t u = v.cast<uint64_t>();
+      if (size < 8 && u >= (uint64_t(1) << (8 * size)))
+        throw std::runtime_error(
+            "#pynari: value " + std::to_string(u) + " out of range for a " +
+            std::to_string(8 * size) + "-bit unsigned integer");
       switch (size) {
       case 1: {
         uint8_t x = (uint8_t)u;
@@ -303,6 +323,13 @@ namespace pynari {
   static py::object readScalar(const uint8_t *src, ScalarKind kind, size_t size)
   {
     if (kind == SK_FLOAT) {
+      if (size == 2) {
+        uint16_t h;
+        memcpy(&h, src, 2);
+        py::object np = py::module_::import("numpy");
+        return py::float_(
+            np.attr("uint16")(h).attr("view")("float16").cast<double>());
+      }
       if (size == 4) {
         float f;
         memcpy(&f, src, 4);
@@ -403,7 +430,7 @@ namespace pynari {
     // format, not a numpy type name, so use from_args() instead
     const char *name = nullptr;
     if (kind == SK_FLOAT)
-      name = (size == 4) ? "float32" : "float64";
+      name = (size == 2) ? "float16" : (size == 4) ? "float32" : "float64";
     else if (kind == SK_SINT)
       name = (size == 1)   ? "int8"
              : (size == 2) ? "int16"
@@ -419,7 +446,7 @@ namespace pynari {
 
   py::array numpyViewOf(anari::DataType type, void *ptr,
                         const std::vector<uint64_t> &dims,
-                        uint64_t elementStride)
+                        const py::handle &owner, uint64_t elementStride)
   {
     if (isObjectType(type))
       throw std::runtime_error("#pynari: cannot create a numpy view of an "
@@ -441,9 +468,9 @@ namespace pynari {
       shape.push_back((py::ssize_t)numComponents);
       strides.push_back((py::ssize_t)scalarSizeOf(type));
     }
-    // non-owning base object, so numpy creates a view, not a copy
-    py::capsule base(ptr, [](void *) {});
-    return py::array(dt, shape, strides, ptr, base);
+    // giving numpy a base object makes it create a view (not a copy),
+    // and keeps the owning pynari object alive while the view exists
+    return py::array(dt, shape, strides, ptr, owner);
   }
 
   py::buffer listToNumpy(const py::list &list)
@@ -452,12 +479,19 @@ namespace pynari {
     return np.attr("asarray")(list).cast<py::buffer>();
   }
 
-  bool isListOfObjects(const py::list &list)
+  bool isListOfObjects(const py::list &list, anari::DataType type)
   {
+    if (list.empty())
+      return isObjectType(type);
+    size_t numObjects = 0;
     for (auto item : list)
-      if (!py::isinstance<Object>(item))
-        return false;
-    return true;
+      if (py::isinstance<Object>(item))
+        ++numObjects;
+    if (numObjects != 0 && numObjects != list.size())
+      throw std::runtime_error("#pynari: list mixes pynari objects and "
+                               "non-objects; arrays have to contain either "
+                               "only objects, or only numbers");
+    return numObjects != 0;
   }
 
   void setParameterGeneric(anari::Device device, anari::Object object,
@@ -472,6 +506,25 @@ namespace pynari {
     if (isObjectType(type))
       throw std::runtime_error("#pynari: setParameter of object type " +
                                to_string(type) + " needs a pynari object");
+    if (type == ANARI_FLOAT32_MAT3x4) {
+      // (pynari legacy behavior) a 3x4 matrix (4 columns of 3 floats)
+      // gets passed on as a full 4x4 one, with (0,0,0,1) last row
+      std::vector<py::object> scalars;
+      flattenInto(value, scalars);
+      if (scalars.size() != 12)
+        throw std::runtime_error("#pynari: a value of type "
+                                 "ANARI_FLOAT32_MAT3x4 needs 12 components, "
+                                 "but " +
+                                 std::to_string(scalars.size()) +
+                                 " were given");
+      py::list m44;
+      for (int col = 0; col < 4; col++) {
+        for (int row = 0; row < 3; row++)
+          m44.append(scalars[3 * col + row]);
+        m44.append(py::float_(col == 3 ? 1.f : 0.f));
+      }
+      return setParameterGeneric(device, object, name, ANARI_FLOAT32_MAT4, m44);
+    }
     std::vector<uint8_t> bytes = toAnariBytes(type, value);
     anariSetParameter(device, object, name, type, bytes.data());
   }
@@ -698,7 +751,8 @@ namespace pynari {
     if (!ptr)
       throw std::runtime_error(
           "#pynari: device could not map parameter array '" + name + "'");
-    return numpyViewOf((anari::DataType)type, ptr, dims, elementStride);
+    return numpyViewOf((anari::DataType)type, ptr, dims,
+                       py::cast(shared_from_this()), elementStride);
   }
 
   void Object::unmapParameterArray(const std::string &name)
@@ -746,7 +800,7 @@ namespace pynari {
   void Object::setArray1D_list(const char *name, int type, const py::list &list)
   {
     assertThisObjectIsValid();
-    if (!isListOfObjects(list))
+    if (!isListOfObjects(list, (anari::DataType)type))
       return setArray1D_np(name, type, listToNumpy(list));
     std::vector<ANARIObject> objects;
     for (auto item : list) {
@@ -829,14 +883,14 @@ namespace pynari {
 
   void Object::setArray2D_list(const char *name, int type, const py::list &list)
   {
-    if (isListOfObjects(list))
+    if (isListOfObjects(list, (anari::DataType)type))
       throw std::runtime_error("#pynari: arrays of objects can only be 1D");
     setArray2D_np(name, type, listToNumpy(list));
   }
 
   void Object::setArray3D_list(const char *name, int type, const py::list &list)
   {
-    if (isListOfObjects(list))
+    if (isListOfObjects(list, (anari::DataType)type))
       throw std::runtime_error("#pynari: arrays of objects can only be 1D");
     setArray3D_np(name, type, listToNumpy(list));
   }
@@ -898,165 +952,6 @@ namespace pynari {
                           nullptr);
   }
 
-  void Object::set_float(const char *name, int type, float v)
-  {
-    assertThisObjectIsValid();
-    switch (type) {
-    case ANARI_FLOAT32:
-      return anari::setParameter(device->handle, handle, name, (float)v);
-    default: return set_generic(name, type, py::cast(v));
-    }
-  }
-
-  void Object::set_float2(const char *name, int type,
-                          const std::tuple<float, float> &_v)
-  {
-    assertThisObjectIsValid();
-
-    // careful (issue #23): a tuple is not guaranteed to be in
-    // standard layout (linear order of elements). use std::get
-    // accessors to 'reformat' accordingly.
-    float v[2] = {std::get<0>(_v), std::get<1>(_v)};
-    switch (type) {
-    case ANARI_FLOAT32_VEC2:
-      return anari::setParameter(device->handle, handle, name,
-                                 math::float2(v[0], v[1]));
-    case ANARI_FLOAT32_BOX1:
-      return anariSetParameter(device->handle, handle, name, type, v);
-
-    default: return set_generic(name, type, py::cast(_v));
-    }
-  }
-
-  void Object::set_float3(const char *name, int type,
-                          const std::tuple<float, float, float> &v)
-  {
-    assertThisObjectIsValid();
-    switch (type) {
-    case ANARI_FLOAT32_VEC3:
-      return anari::setParameter(
-          device->handle, this->handle, name,
-          math::float3(std::get<0>(v), std::get<1>(v), std::get<2>(v)));
-    default: return set_generic(name, type, py::cast(v));
-    }
-  }
-
-  void Object::set_float4(const char *name, int type,
-                          const std::tuple<float, float, float, float> &v)
-  {
-    assertThisObjectIsValid();
-    switch (type) {
-    case ANARI_FLOAT32_VEC4:
-      return anari::setParameter(device->handle, this->handle, name,
-                                 math::float4(std::get<0>(v), std::get<1>(v),
-                                              std::get<2>(v), std::get<3>(v)));
-    default: return set_generic(name, type, py::cast(v));
-    }
-  }
-
-  void Object::set_float12(
-      const char *name, int type,
-      const std::tuple<float, float, float, float, float, float, float, float,
-                       float, float, float, float> &v)
-  {
-    assertThisObjectIsValid();
-    switch (type) {
-    case ANARI_FLOAT32_MAT3x4: {
-      anari::math::mat4 mat = anari::math::identity;
-      mat[0].x = std::get<0>(v);
-      mat[0].y = std::get<1>(v);
-      mat[0].z = std::get<2>(v);
-      mat[1].x = std::get<3>(v);
-      mat[1].y = std::get<4>(v);
-      mat[1].z = std::get<5>(v);
-      mat[2].x = std::get<6>(v);
-      mat[2].y = std::get<7>(v);
-      mat[2].z = std::get<8>(v);
-      mat[3].x = std::get<9>(v);
-      mat[3].y = std::get<10>(v);
-      mat[3].z = std::get<11>(v);
-      return anari::setParameter(device->handle, this->handle, name, mat);
-    }
-    default: return set_generic(name, type, py::cast(v));
-    }
-  }
-
-  void
-  Object::set_float16(const char *name, int type,
-                      const std::tuple<float, float, float, float, float, float,
-                                       float, float, float, float, float, float,
-                                       float, float, float, float> &v)
-  {
-    assertThisObjectIsValid();
-    switch (type) {
-    case ANARI_FLOAT32_MAT4: {
-      anari::math::mat4 mat = anari::math::identity;
-      mat[0].x = std::get<0>(v);
-      mat[0].y = std::get<1>(v);
-      mat[0].z = std::get<2>(v);
-      mat[0].w = std::get<3>(v);
-      mat[1].x = std::get<4>(v);
-      mat[1].y = std::get<5>(v);
-      mat[1].z = std::get<6>(v);
-      mat[1].w = std::get<7>(v);
-      mat[2].x = std::get<8>(v);
-      mat[2].y = std::get<9>(v);
-      mat[2].z = std::get<10>(v);
-      mat[2].w = std::get<11>(v);
-      mat[3].x = std::get<12>(v);
-      mat[3].y = std::get<13>(v);
-      mat[3].z = std::get<14>(v);
-      mat[3].w = std::get<15>(v);
-      return anari::setParameter(device->handle, this->handle, name, mat);
-    }
-    default: return set_generic(name, type, py::cast(v));
-    }
-  }
-
-  void Object::set_uint_vec(const char *name, int type,
-                            const std::vector<uint> &v)
-  {
-    assertThisObjectIsValid();
-    switch (type) {
-    case ANARI_UINT32_VEC3:
-      return anari::setParameter(device->handle, this->handle, name,
-                                 math::uint3(v[0], v[1], v[2]));
-    default: return set_generic(name, type, py::cast(v));
-    }
-  }
-
-  void Object::set_float_vec(const char *name, int type,
-                             const std::vector<float> &v)
-  {
-    assertThisObjectIsValid();
-    switch (type) {
-    case ANARI_FLOAT32_VEC3:
-      return anari::setParameter(device->handle, this->handle, name,
-                                 math::float3(v[0], v[1], v[2]));
-    case ANARI_FLOAT32_MAT3x4: {
-      anari::math::mat4 mat = anari::math::identity;
-      if (v.size() != 12)
-        throw std::runtime_error("setParameter(...,...MAT4X3,...) must only be "
-                                 "used with tuple or list with 12 elements");
-      const float *in = v.data();
-      float *out = (float *)&mat;
-      for (int y = 0; y < 4; y++)
-        for (int x = 0; x < 3; x++)
-          out[4 * y + x] = in[3 * y + x];
-      return anari::setParameter(device->handle, this->handle, name, mat);
-    }
-    case ANARI_FLOAT32_MAT4: {
-      anari::math::mat4 mat = anari::math::identity;
-      if (v.size() != 16)
-        throw std::runtime_error("setParameter(...,...MAT4X4,...) must only be "
-                                 "used with tuple or list with 16 elements");
-      std::copy(v.begin(), v.end(), (float *)&mat);
-      return anari::setParameter(device->handle, this->handle, name, mat);
-    }
-    default: return set_generic(name, type, py::cast(v));
-    }
-  }
-
   void Object::set_string(const char *name, int type,
                           const std::string &stringValue)
   {
@@ -1071,96 +966,5 @@ namespace pynari {
     anari::setParameter(device->handle, this->handle, name,
                         stringValue.c_str());
   }
-
-  void Object::set_uint(const char *name, int type, uint v)
-  {
-    assertThisObjectIsValid();
-    switch (type) {
-    case ANARI_DATA_TYPE:
-      return anari::setParameter(device->handle, this->handle, name,
-                                 (anari::DataType)v);
-    case ANARI_INT32:
-      return anari::setParameter(device->handle, this->handle, name, (int)v);
-    case ANARI_UINT32:
-      return anari::setParameter(device->handle, this->handle, name, (uint)v);
-    case ANARI_FLOAT32:
-      return anari::setParameter(device->handle, this->handle, name, (float)v);
-    default: return set_generic(name, type, py::cast(v));
-    }
-  }
-
-  void Object::set_ulong(const char *name, int type, uint64_t v)
-  {
-    assertThisObjectIsValid();
-    switch (type) {
-    case ANARI_DATA_TYPE:
-      return anari::setParameter(device->handle, this->handle, name,
-                                 (anari::DataType)v);
-    case ANARI_INT32:
-      return anari::setParameter(device->handle, this->handle, name, (int)v);
-    case ANARI_INT64:
-      return anari::setParameter(device->handle, this->handle, name,
-                                 (int64_t)v);
-    case ANARI_UINT64:
-      return anari::setParameter(device->handle, this->handle, name,
-                                 (uint64_t)v);
-    case ANARI_UINT32:
-      return anari::setParameter(device->handle, this->handle, name, (uint)v);
-    case ANARI_FLOAT32:
-      return anari::setParameter(device->handle, this->handle, name, (float)v);
-    default: return set_generic(name, type, py::cast(v));
-    }
-  }
-
-  void Object::set_uint2(const char *name, int type,
-                         const std::tuple<uint, uint> &v)
-  {
-    assertThisObjectIsValid();
-    switch (type) {
-    case ANARI_UINT32_VEC2:
-      return anari::setParameter(device->handle, this->handle, name,
-                                 math::uint2(std::get<0>(v), std::get<1>(v)));
-    default: return set_generic(name, type, py::cast(v));
-    }
-  }
-
-  void Object::set_uint3(const char *name, int type,
-                         const std::tuple<uint, uint, uint> &v)
-  {
-    assertThisObjectIsValid();
-    switch (type) {
-    case ANARI_FLOAT32_VEC3:
-      return anari::setParameter(device->handle, this->handle, name,
-                                 math::float3((float)std::get<0>(v),
-                                              (float)std::get<1>(v),
-                                              (float)std::get<2>(v)));
-    case ANARI_UINT32_VEC3:
-      return anari::setParameter(device->handle, this->handle, name,
-                                 math::uint3((uint32_t)std::get<0>(v),
-                                             (uint32_t)std::get<1>(v),
-                                             (uint32_t)std::get<2>(v)));
-    default: return set_generic(name, type, py::cast(v));
-    }
-  }
-
-  void Object::set_uint4(const char *name, int type,
-                         const std::tuple<uint, uint, uint, uint> &v)
-  {
-    assertThisObjectIsValid();
-    switch (type) {
-    case ANARI_UINT32_VEC4:
-      return anari::setParameter(
-          device->handle, this->handle, name,
-          math::uint4((uint32_t)std::get<0>(v), (uint32_t)std::get<1>(v),
-                      (uint32_t)std::get<2>(v), (uint32_t)std::get<3>(v)));
-    case ANARI_FLOAT32_VEC4:
-      return anari::setParameter(
-          device->handle, this->handle, name,
-          math::float4((float)std::get<0>(v), (float)std::get<1>(v),
-                       (float)std::get<2>(v), (float)std::get<3>(v)));
-    default: return set_generic(name, type, py::cast(v));
-    }
-  }
-
 
 }

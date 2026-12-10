@@ -36,8 +36,9 @@ namespace pynari {
     std::string toString() const override;
     ANARIDataType anariType() const override { return ANARI_FRAME; }
 
-    /*! trigger rendering a frame; unlike native anari that not only
-        starts the frame, it also waits for it to finish */
+    /*! trigger rendering a frame; unlike native anari this (by
+        default, wait=true) not only starts the frame, but also waits
+        for it to finish */
     void render(bool wait);
     /*! checks (NO_WAIT) or waits for (WAIT) the frame to complete */
     bool ready(int waitMask);

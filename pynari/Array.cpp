@@ -127,7 +127,7 @@ namespace pynari {
     void *ptr = anariMapArray(device->handle, (anari::Array)handle);
     if (!ptr)
       throw std::runtime_error("#pynari: device could not map array");
-    return numpyViewOf(elementType, ptr, dims);
+    return numpyViewOf(elementType, ptr, dims, py::cast(shared_from_this()));
   }
 
   void Array::unmap()

@@ -124,40 +124,46 @@ namespace pynari {
   {
     anari::Library library = loadLibrary(libName);
     anari::Device _device = 0;
-    if (initializers.empty()) {
-      _device = anari::newDevice(library, devName.c_str());
-    } else {
-      std::vector<std::string> names;
-      std::vector<std::string> strings;
-      std::vector<std::vector<uint8_t>> values;
-      names.reserve(initializers.size());
-      strings.reserve(initializers.size());
-      values.reserve(initializers.size());
-      std::vector<ANARIParameterValue> params;
-      for (auto item : initializers) {
-        py::tuple typeAndValue = item.second.cast<py::tuple>();
-        if (typeAndValue.size() != 2)
-          throw std::runtime_error("#pynari: device initializers have to "
-                                   "be given as {name: (type, value)}");
-        names.push_back(item.first.cast<std::string>());
-        anari::DataType type = typeAndValue[0].cast<int>();
-        const void *value = nullptr;
-        if (type == ANARI_STRING) {
-          strings.push_back(typeAndValue[1].cast<std::string>());
-          value = strings.back().c_str();
-        } else {
-          values.push_back(toAnariBytes(type, typeAndValue[1]));
-          value = values.back().data();
+    try {
+      if (initializers.empty()) {
+        _device = anari::newDevice(library, devName.c_str());
+      } else {
+        std::vector<std::string> names;
+        std::vector<std::string> strings;
+        std::vector<std::vector<uint8_t>> values;
+        names.reserve(initializers.size());
+        strings.reserve(initializers.size());
+        values.reserve(initializers.size());
+        std::vector<ANARIParameterValue> params;
+        for (auto item : initializers) {
+          py::tuple typeAndValue = item.second.cast<py::tuple>();
+          if (typeAndValue.size() != 2)
+            throw std::runtime_error("#pynari: device initializers have to "
+                                     "be given as {name: (type, value)}");
+          names.push_back(item.first.cast<std::string>());
+          anari::DataType type = typeAndValue[0].cast<int>();
+          const void *value = nullptr;
+          if (type == ANARI_STRING) {
+            strings.push_back(typeAndValue[1].cast<std::string>());
+            value = strings.back().c_str();
+          } else {
+            values.push_back(toAnariBytes(type, typeAndValue[1]));
+            value = values.back().data();
+          }
+          params.push_back({names.back().c_str(), type, value});
         }
-        params.push_back({names.back().c_str(), type, value});
+        params.push_back({nullptr, ANARI_UNKNOWN, nullptr});
+        _device =
+            anariNewInitializedDevice(library, devName.c_str(), params.data());
       }
-      params.push_back({nullptr, ANARI_UNKNOWN, nullptr});
-      _device =
-          anariNewInitializedDevice(library, devName.c_str(), params.data());
+      if (!_device)
+        throw std::runtime_error("pynari: could not create anari device '" +
+                                 devName + "'");
+    } catch (...) {
+      // don't leak the library if we could not create a device from it
+      anari::unloadLibrary(library);
+      throw;
     }
-    if (!_device)
-      throw std::runtime_error("pynari: could not create anari device '" +
-                               devName + "'");
     return {library, _device};
   }
 
@@ -323,7 +329,7 @@ namespace pynari {
   std::shared_ptr<Array> Context::newArray1D_objects(int type,
                                                      const py::list &list)
   {
-    if (!isListOfObjects(list))
+    if (!isListOfObjects(list, (anari::DataType)type))
       return device->newArray1D(type, listToNumpy(list));
     std::vector<Object::SP> objects;
     for (auto item : list) {
@@ -337,12 +343,16 @@ namespace pynari {
   std::shared_ptr<Array> Context::newArray2D_list(int type,
                                                   const py::list &list)
   {
+    if (isListOfObjects(list, (anari::DataType)type))
+      throw std::runtime_error("#pynari: arrays of objects can only be 1D");
     return device->newArray2D(type, listToNumpy(list));
   }
 
   std::shared_ptr<Array> Context::newArray3D_list(int type,
                                                   const py::list &list)
   {
+    if (isListOfObjects(list, (anari::DataType)type))
+      throw std::runtime_error("#pynari: arrays of objects can only be 1D");
     return device->newArray3D(type, listToNumpy(list));
   }
 
@@ -474,29 +484,6 @@ namespace pynari {
       while (*ret)
         vec.push_back(*ret++);
     return vec;
-  }
-
-  void Context::set_ulong(const char *name, int type, uint64_t v)
-  {
-    switch (type) {
-    case ANARI_DATA_TYPE:
-      return anari::setParameter(device->handle, device->handle, name,
-                                 (anari::DataType)v);
-    case ANARI_INT32:
-      return anari::setParameter(device->handle, device->handle, name, (int)v);
-    case ANARI_INT64:
-      return anari::setParameter(device->handle, device->handle, name,
-                                 (int64_t)v);
-    case ANARI_UINT64:
-      return anari::setParameter(device->handle, device->handle, name,
-                                 (uint64_t)v);
-    case ANARI_UINT32:
-      return anari::setParameter(device->handle, device->handle, name, (uint)v);
-    case ANARI_FLOAT32:
-      return anari::setParameter(device->handle, device->handle, name,
-                                 (float)v);
-    default: return set_generic(name, type, py::cast(v));
-    }
   }
 
   static void throwIfDeviceReleased(const Device::SP &device)

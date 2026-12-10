@@ -255,33 +255,14 @@ PYBIND11_MODULE(pynari, m)
   object.def("setParameterArray3D", &pynari::Object::setArray3D_np);
   object.def("setParameterArray2D", &pynari::Object::setArray2D_list);
   object.def("setParameterArray3D", &pynari::Object::setArray3D_list);
-  /*! set FROM a python float value */
-  /* note: integer overloads have to come BEFORE the float ones:
-     since pybind11 3.x a float parameter also accepts python ints
-     (even in the no-conversion pass), so with floats first python
-     ints would be routed through float (losing precision for large
-     values). Ints never match a float argument, so floats still end
-     up in the float overloads. */
-  object.def("setParameter", &pynari::Object::set_ulong);
-
-  object.def("setParameter", &pynari::Object::set_uint);
-  object.def("setParameter", &pynari::Object::set_uint2);
-  object.def("setParameter", &pynari::Object::set_uint3);
-  object.def("setParameter", &pynari::Object::set_uint4);
-  object.def("setParameter", &pynari::Object::set_uint_vec);
-
-  object.def("setParameter", &pynari::Object::set_float);
-  /*! set FROM a python float tuple */
-  object.def("setParameter", &pynari::Object::set_float2);
-  object.def("setParameter", &pynari::Object::set_float3);
-  object.def("setParameter", &pynari::Object::set_float4);
-  object.def("setParameter", &pynari::Object::set_float12);
-  object.def("setParameter", &pynari::Object::set_float16);
-  object.def("setParameter", &pynari::Object::set_float_vec);
-
-
-  // generic fall-back for any (other) type; must come last so the
-  // type-specific overloads above get tried first
+  /*! set FROM any (non-object, non-string) python value - a
+      scalar, tuple, list, or numpy array/scalar. note: there
+      deliberately are no type-specific numeric overloads here:
+      pybind11's overload resolution between int and float overloads
+      is order-dependent (eg, numpy float32 values would get matched -
+      and truncated - by integer overloads), so all numeric values go
+      through one function that converts based on the given anari
+      type */
   object.def("setParameter", &pynari::Object::set_generic);
   object.def("unsetParameter", &pynari::Object::unsetParameter,
              py::arg("name"));
@@ -398,7 +379,6 @@ PYBIND11_MODULE(pynari, m)
   // // -------------------------------------------------------
   auto context =
       py::class_<pynari::Context, std::shared_ptr<Context>>(m, "anari::Device");
-  context.def("setParameter", &pynari::Context::set_ulong);
   context.def("setParameter", &pynari::Context::set_generic);
   context.def("unsetParameter", &pynari::Context::unsetParameter,
               py::arg("name"));

@@ -63,3 +63,27 @@ if (NOT (TARGET stb_image))
 endif()
 
 add_subdirectory(pynari)
+
+# ------------------------------------------------------------------
+# code formatting (see .clang-format):
+#   'format'       - reformats all pynari sources in place
+#   'format-check' - fails if any source is not properly formatted
+# ------------------------------------------------------------------
+find_program(CLANG_FORMAT_EXECUTABLE NAMES clang-format)
+if (CLANG_FORMAT_EXECUTABLE)
+  file(GLOB PYNARI_FORMAT_SOURCES CONFIGURE_DEPENDS
+    ${CMAKE_CURRENT_SOURCE_DIR}/pynari/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/pynari/*.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/pynari/*.cu
+    )
+  add_custom_target(format
+    COMMAND ${CLANG_FORMAT_EXECUTABLE} -i ${PYNARI_FORMAT_SOURCES}
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    COMMENT "formatting pynari sources with clang-format"
+    VERBATIM)
+  add_custom_target(format-check
+    COMMAND ${CLANG_FORMAT_EXECUTABLE} --dry-run --Werror ${PYNARI_FORMAT_SOURCES}
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    COMMENT "checking formatting of pynari sources"
+    VERBATIM)
+endif()

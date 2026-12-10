@@ -54,7 +54,6 @@ namespace pynari {
 
     virtual ~Context();
 
-    static SP create(const std::string &libName, const std::string &devName);
 
     /*! generic anariNewObject(); for core object types this
         returns the matching pynari object type (eg, a Geometry),
@@ -63,7 +62,6 @@ namespace pynari {
                                       const std::string &subtype);
     std::shared_ptr<World> newWorld();
     std::shared_ptr<Group> newGroup(const py::list &list);
-    // std::shared_ptr<Group> newGroup(const py::list &list);
     std::shared_ptr<Frame> newFrame();
     std::shared_ptr<Geometry> newGeometry(const std::string &type);
     std::shared_ptr<Instance> newInstance(const std::string &type);
@@ -102,7 +100,6 @@ namespace pynari {
     // void destroy();
 
     /*! DEVICE setparamter ... */
-    void set_ulong(const char *name, int type, uint64_t v);
     /*! DEVICE setParameter for any (non-object) type */
     void set_generic(const char *name, int type, const py::object &value);
     void unsetParameter(const char *name);

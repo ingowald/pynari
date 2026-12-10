@@ -37,11 +37,14 @@ namespace pynari {
   /*! returns the numpy dtype matching a given anari data type's
       scalar component type */
   py::dtype numpyDTypeOf(anari::DataType type);
-  /*! creates a numpy array that is a (non-owning) view into
-      memory owned by anari (eg, a mapped array) */
+  /*! creates a numpy array that is a (non-owning) view into memory
+      owned by anari (eg, a mapped array). 'owner' (the pynari object
+      the memory belongs to) gets kept alive for as long as the view
+      lives; note the view is still only valid until the memory gets
+      unmapped */
   py::array numpyViewOf(anari::DataType type, void *ptr,
                         const std::vector<uint64_t> &dims,
-                        uint64_t elementStride = 0);
+                        const py::handle &owner, uint64_t elementStride = 0);
   /*! returns the anari data type for a given object type name as
       used in anariNewObject() (eg, "geometry"); or ANARI_OBJECT if
       not a known core type */
@@ -121,31 +124,6 @@ namespace pynari {
     void setArray3D_list(const char *name, int type, const py::list &list);
     void setArray2D_np(const char *name, int type, const py::buffer &buffer);
     void setArray3D_np(const char *name, int type, const py::buffer &buffer);
-    void set_box1(const char *name, int type, const helium::box1 b);
-    void set_float(const char *name, int type, float v);
-    void set_float2(const char *name, int type,
-                    const std::tuple<float, float> &v);
-    void set_float3(const char *name, int type,
-                    const std::tuple<float, float, float> &v);
-    void set_float4(const char *name, int type,
-                    const std::tuple<float, float, float, float> &v);
-    void
-    set_float12(const char *name, int type,
-                const std::tuple<float, float, float, float, float, float,
-                                 float, float, float, float, float, float> &v);
-    void set_float16(const char *name, int type,
-                     const std::tuple<float, float, float, float, float, float,
-                                      float, float, float, float, float, float,
-                                      float, float, float, float> &v);
-    void set_float_vec(const char *name, int type, const std::vector<float> &v);
-    void set_uint(const char *name, int type, uint v);
-    void set_ulong(const char *name, int type, uint64_t v);
-    void set_uint2(const char *name, int type, const std::tuple<uint, uint> &v);
-    void set_uint3(const char *name, int type,
-                   const std::tuple<uint, uint, uint> &v);
-    void set_uint4(const char *name, int type,
-                   const std::tuple<uint, uint, uint, uint> &v);
-    void set_uint_vec(const char *name, int type, const std::vector<uint> &v);
     void assertThisObjectIsValid();
 
     /*! this is the function that gets called when the *app* calls
@@ -189,9 +167,12 @@ namespace pynari {
     int appRefCount = 1;
   };
 
-  /*! returns true if the given python list contains (only)
-      pynari objects, ie, should become an array of object handles */
-  bool isListOfObjects(const py::list &list);
+  /*! returns true if the given python list contains (only) pynari
+      objects, ie, should become an array of object handles; false if
+      it contains only non-objects (ie, numbers). An empty list counts
+      as a list of objects iff 'type' is an object type. Throws if the
+      list mixes objects and non-objects */
+  bool isListOfObjects(const py::list &list, anari::DataType type);
 
   /*! an object created through the generic anariNewObject() call -
       ie, either a core type created by name, or an extension object
