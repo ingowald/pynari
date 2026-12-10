@@ -174,18 +174,18 @@ if (PYNARI_BUILD_FOR_PIP)
       barney::barney
       barney::anari_library_barney)
   endif()
+  # (note COMPONENT only applies to the artifact kind it follows, so
+  # it has to be given for each of them)
   install(
     IMPORTED_RUNTIME_ARTIFACTS ${PYNARI_PIP_RUNTIME_DEPS}
-    LIBRARY DESTINATION ${CMAKE_INSTALL_PREFIX}/pynari
-    RUNTIME DESTINATION ${CMAKE_INSTALL_PREFIX}/pynari
-    COMPONENT pynari
+    LIBRARY DESTINATION ${CMAKE_INSTALL_PREFIX}/pynari COMPONENT pynari
+    RUNTIME DESTINATION ${CMAKE_INSTALL_PREFIX}/pynari COMPONENT pynari
     )
   install(
     TARGETS pynari
-    LIBRARY DESTINATION ${CMAKE_INSTALL_PREFIX}/pynari
-    RUNTIME DESTINATION ${CMAKE_INSTALL_PREFIX}/pynari
-    ARCHIVE DESTINATION ${CMAKE_INSTALL_PREFIX}/pynari
-    COMPONENT pynari
+    LIBRARY DESTINATION ${CMAKE_INSTALL_PREFIX}/pynari COMPONENT pynari
+    RUNTIME DESTINATION ${CMAKE_INSTALL_PREFIX}/pynari COMPONENT pynari
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_PREFIX}/pynari COMPONENT pynari
     )
   # note(iw): the reason we store this as 'becomes.__init__.py' in the
   # source tree is because we want this file to be 'recognized' by
