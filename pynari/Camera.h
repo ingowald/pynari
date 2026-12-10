@@ -22,14 +22,13 @@ namespace pynari {
 
   struct Camera : public Object {
     typedef std::shared_ptr<Camera> SP;
-    
-    Camera(Device::SP device,
-           const std::string &type);
+
+    Camera(Device::SP device, const std::string &type);
     ~Camera() override;
 
     std::string toString() const override;
     ANARIDataType anariType() const override { return ANARI_CAMERA; }
-    
+
     const std::string type;
   };
 

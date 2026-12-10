@@ -22,14 +22,13 @@
 namespace pynari {
 
   struct Geometry;
-  
+
   struct Group : public Object {
     typedef std::shared_ptr<Group> SP;
-    
-    Group(Device::SP device,
-          const py::list &list);
+
+    Group(Device::SP device, const py::list &list);
     ~Group() override;
-    
+
     std::string toString() const override { return "pynari::Group"; }
     ANARIDataType anariType() const override { return ANARI_GROUP; }
   };

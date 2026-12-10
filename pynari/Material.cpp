@@ -18,16 +18,15 @@
 
 namespace pynari {
 
-  Material::Material(Device::SP device,
-                     const std::string &type)
+  Material::Material(Device::SP device, const std::string &type)
     : Object(device),
       type(type)
   {
-    handle = anari::newObject<anari::Material>(device->handle,type.c_str());
-    PYNARI_TRACK_LEAKS(std::cout << "#pynari: have new material "
-                       << (int*)this << ":" << (int*)handle << std::endl);
+    handle = anari::newObject<anari::Material>(device->handle, type.c_str());
+    PYNARI_TRACK_LEAKS(std::cout << "#pynari: have new material " << (int *)this
+                                 << ":" << (int *)handle << std::endl);
   }
-  
+
   Material::~Material()
   {
     /* do NOT anariRelease() our handle here, for two reasons: First,
@@ -40,5 +39,5 @@ namespace pynari {
       // this should always be called in the specific object's constructor, not here.
       fallbackDestructAndWarn(toString());
   }
-  
+
 }

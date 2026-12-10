@@ -24,10 +24,11 @@ namespace pynari {
   bool getFromEnv(const char *envVarName)
   {
     const char *env = std::getenv(envVarName);
-    if (!env) return false;
+    if (!env)
+      return false;
     return std::stoi(env);
   }
-  
+
   Device::Device(anari::Library library, anari::Device handle)
     : warnMissingReleases(getFromEnv("PYNARI_WARN_MISSING_RELEASES")),
       handle(handle),
@@ -41,8 +42,7 @@ namespace pynari {
     // happen if all objects have already been released _and_ python's
     // garbage collection has killed the app's pynari device handle
     // (our 'context'), too.
-    assert(listOfAllObjectsCreatedOnThisDevice.empty()
-           &&
+    assert(listOfAllObjectsCreatedOnThisDevice.empty() &&
            "sanity check - thanks to refcounting device should "
            "not ever die before all objects have died");
 
@@ -63,20 +63,26 @@ namespace pynari {
     // is release the dangling anari handle.
     if (handle) {
       if (warnMissingReleases) {
-        std::cout << "#pynari: warning - pynari device is dying without having been formally release()'d by the app." << std::endl;
-        std::cout << "#pynari: I'll properly release everything in the proper order, but according to anari spec" << std::endl;
-        std::cout << "#pynari: the app _should_ have formally released the device instead of just leaving it to" << std::endl;
+        std::cout << "#pynari: warning - pynari device is dying without having "
+                     "been formally release()'d by the app."
+                  << std::endl;
+        std::cout << "#pynari: I'll properly release everything in the proper "
+                     "order, but according to anari spec"
+                  << std::endl;
+        std::cout << "#pynari: the app _should_ have formally released the "
+                     "device instead of just leaving it to"
+                  << std::endl;
         std::cout << "#pynari: python's garbage collection." << std::endl;
       }
       // iw: mind this is only the 'fallback' release if the app
       // didn't properly release the device. the 'real'/intended
       // release is in Device::releaseFromApp().
-      anari::release(this->handle,this->handle);
+      anari::release(this->handle, this->handle);
       handle = {};
     }
   }
-  
-    /*! this gets called if - and only if - the python app calls
+
+  /*! this gets called if - and only if - the python app calls
         anariDevice.release(). If so this will go over all the pynari
         object still alive at this moment, and force-release their
         anari handles (the pynari wrapper objects themselves are
@@ -89,7 +95,8 @@ namespace pynari {
     // null is if this same fct has been called before, which would be
     // an error
     if (handle == 0)
-      throw std::runtime_error("#pynari: python app release()'d the same device twice.");
+      throw std::runtime_error(
+          "#pynari: python app release()'d the same device twice.");
 
     // note we know the pynari device is still alive, so python must
     // have at least one reference to this object - we know it cannot
@@ -98,10 +105,17 @@ namespace pynari {
 
     if (!listOfAllObjectsCreatedOnThisDevice.empty()) {
       if (pynari::verbose) {
-        std::cout << "#pynari: warning - user release()'d device, while there are still un-released objects that" << std::endl;
-        std::cout << "#pynari: were created on this device. I'll force-release those here, but the" << std::endl;
-        std::cout << "#pynari: cleaner way would have been to release all objects before releasing the device." << std::endl;
-        std::cout << "#pynari: for your info, found these still-alive objects:" << std::endl;
+        std::cout << "#pynari: warning - user release()'d device, while there "
+                     "are still un-released objects that"
+                  << std::endl;
+        std::cout << "#pynari: were created on this device. I'll force-release "
+                     "those here, but the"
+                  << std::endl;
+        std::cout << "#pynari: cleaner way would have been to release all "
+                     "objects before releasing the device."
+                  << std::endl;
+        std::cout << "#pynari: for your info, found these still-alive objects:"
+                  << std::endl;
         for (Object *obj : listOfAllObjectsCreatedOnThisDevice)
           std::cout << " - " << obj->toString() << std::endl;
       }
@@ -109,8 +123,8 @@ namespace pynari {
       // let's create a copy of the list of still-alive objects, so we
       // can iterate over these objects while the iterated-over
       // objects remove themselves from that list.
-      std::set<Object *> copyOfCurrentObjects
-        = listOfAllObjectsCreatedOnThisDevice;
+      std::set<Object *> copyOfCurrentObjects =
+          listOfAllObjectsCreatedOnThisDevice;
       // now that we have this, tell these objects to relase their
       // internal stuff (including their anari-handle _and_ their
       // refcount to this device). Note we know that neither the
@@ -124,58 +138,54 @@ namespace pynari {
       for (Object *obj : copyOfCurrentObjects)
         obj->releaseInternalDataAndDeregisterOnDevice();
     }
-    
+
     // and finally, release the device itself
     if (pynari::verbose)
       std::cout << "#pynari: releasing anari device" << std::endl;
-    anari::release(this->handle,this->handle);
+    anari::release(this->handle, this->handle);
     handle = nullptr;
   }
 
-  std::shared_ptr<Array>
-  Device::newArray(int type, const py::buffer &buffer)
+  std::shared_ptr<Array> Device::newArray(int type, const py::buffer &buffer)
   {
     static bool warned = false;
     if (warned == false) {
-      std::cout
-        << "#pynari: this python app using pynari just called Object::newArray()\n"
-        << "#pynari: due to some changes in the ANARI SDK these calls are now (starting\n"
-        << "#pynari: with v0.15) any such call should now be replaced with either\n"
-        << "#pynari: newArray1D, newArray2D, or newArray3D,\n"
-        << "#pynari: depending on what dimensionality the underlying array is\n"
-        << "#pynari: supposed to be. I'm trying my best to figure this out, but\n"
-        << "#pynari: the better way would be for the app to swtich to the new\n"
-        << "#pynari: intended behavior.\n"
-        ;
+      std::cout << "#pynari: this python app using pynari just called "
+                   "Object::newArray()\n"
+                << "#pynari: due to some changes in the ANARI SDK these calls "
+                   "are now (starting\n"
+                << "#pynari: with v0.15) any such call should now be replaced "
+                   "with either\n"
+                << "#pynari: newArray1D, newArray2D, or newArray3D,\n"
+                << "#pynari: depending on what dimensionality the underlying "
+                   "array is\n"
+                << "#pynari: supposed to be. I'm trying my best to figure this "
+                   "out, but\n"
+                << "#pynari: the better way would be for the app to swtich to "
+                   "the new\n"
+                << "#pynari: intended behavior.\n";
       warned = true;
     }
-    return newArray1D(type,buffer);
+    return newArray1D(type, buffer);
   }
 
-  std::shared_ptr<Array>
-  Device::newArray1D(int type, const py::buffer &buffer)
+  std::shared_ptr<Array> Device::newArray1D(int type, const py::buffer &buffer)
   {
-    return std::make_shared<Array>
-      (shared_from_this(),1,(anari::DataType)type,buffer);
+    return std::make_shared<Array>(shared_from_this(), 1, (anari::DataType)type,
+                                   buffer);
   }
-  
-  std::shared_ptr<Array>
-  Device::newArray2D(int type, const py::buffer &buffer)
-  {
-    return std::make_shared<Array>
-      (shared_from_this(),2,(anari::DataType)type,buffer);
-  }
-  
-  std::shared_ptr<Array>
-  Device::newArray3D(int type, const py::buffer &buffer)
-  {
-    return std::make_shared<Array>
-      (shared_from_this(),3,(anari::DataType)type,buffer);
-  }
-  
 
-  
-  
-  
+  std::shared_ptr<Array> Device::newArray2D(int type, const py::buffer &buffer)
+  {
+    return std::make_shared<Array>(shared_from_this(), 2, (anari::DataType)type,
+                                   buffer);
+  }
+
+  std::shared_ptr<Array> Device::newArray3D(int type, const py::buffer &buffer)
+  {
+    return std::make_shared<Array>(shared_from_this(), 3, (anari::DataType)type,
+                                   buffer);
+  }
+
 
 }

@@ -17,13 +17,12 @@
 #include "pynari/Renderer.h"
 
 namespace pynari {
-  
-  Renderer::Renderer(Device::SP device,
-                     const std::string &type)
+
+  Renderer::Renderer(Device::SP device, const std::string &type)
     : Object(device),
       type(type)
   {
-    handle = anari::newObject<anari::Renderer>(device->handle,type.c_str());
+    handle = anari::newObject<anari::Renderer>(device->handle, type.c_str());
   }
 
   Renderer::~Renderer()
@@ -40,8 +39,8 @@ namespace pynari {
   }
 
   std::string Renderer::toString() const
-  { return "pynari::Renderer<"+type+">"; }
-  
+  {
+    return "pynari::Renderer<" + type + ">";
+  }
+
 }
-
-

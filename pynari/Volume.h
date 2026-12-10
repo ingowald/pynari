@@ -22,13 +22,12 @@ namespace pynari {
 
   struct Volume : public Object {
     typedef std::shared_ptr<Volume> SP;
-    
-    Volume(Device::SP device,
-                 const std::string &type);
+
+    Volume(Device::SP device, const std::string &type);
     ~Volume() override;
-    
+
     std::string toString() const override;
-    
+
     ANARIDataType anariType() const override { return ANARI_VOLUME; }
 
     const std::string type;

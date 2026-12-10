@@ -16,7 +16,7 @@
 
 #include "pynari/Frame.h"
 #if PYNARI_HAVE_CUDA
-# include <cuda_runtime.h>
+#include <cuda_runtime.h>
 #endif
 
 namespace pynari {
@@ -41,10 +41,12 @@ namespace pynari {
       // this should always be called in the specific object's constructor, not here.
       fallbackDestructAndWarn(toString());
   }
-  
+
   std::string Frame::toString() const
-  { return "pynari::Frame"; }
-  
+  {
+    return "pynari::Frame";
+  }
+
   void Frame::render(bool wait)
   {
     if (!handle || !device)
@@ -73,11 +75,12 @@ namespace pynari {
   {
     ANARIDataType pixelType;
     uint32_t width, height;
-    const void *ptr = anariMapFrame(device->handle, (ANARIFrame)handle,
-                                    channel.c_str(), &width, &height, &pixelType);
+    const void *ptr =
+        anariMapFrame(device->handle, (ANARIFrame)handle, channel.c_str(),
+                      &width, &height, &pixelType);
     return (uint64_t)ptr;
   }
-  
+
   void Frame::unmap(const std::string &channel)
   {
     anariUnmapFrame(device->handle, (ANARIFrame)handle, channel.c_str());
@@ -90,76 +93,65 @@ namespace pynari {
     void *destPtr = (void *)devicePtr;
     uint32_t width, height;
     ANARIDataType pixelType;
-    const void *srcPtr
-      = anariMapFrame(device->handle,(ANARIFrame)this->handle,
-                      channel.c_str(),
-                      &width,&height,&pixelType);
+    const void *srcPtr =
+        anariMapFrame(device->handle, (ANARIFrame)this->handle, channel.c_str(),
+                      &width, &height, &pixelType);
 
-    if (pixelType == ANARI_UFIXED8_VEC4 ||
-        pixelType == ANARI_UFIXED8_RGBA_SRGB)
-      numBytes = width*height*sizeof(uint32_t);
+    if (pixelType == ANARI_UFIXED8_VEC4 || pixelType == ANARI_UFIXED8_RGBA_SRGB)
+      numBytes = width * height * sizeof(uint32_t);
     else
-      throw std::runtime_error
-        ("pynari::FRame::readGPU currently only supporting frame buffers "
-         "of format "
-         "'ANARI_UFIXED8_VEC4', or "
-         "'ANARI_UFIXED8_RGBA_SRGB'");
-    
-    cudaMemcpy(destPtr,srcPtr,numBytes,cudaMemcpyDefault);
-    anariUnmapFrame(device->handle,(ANARIFrame)handle,channel.c_str());
+      throw std::runtime_error(
+          "pynari::FRame::readGPU currently only supporting frame buffers "
+          "of format "
+          "'ANARI_UFIXED8_VEC4', or "
+          "'ANARI_UFIXED8_RGBA_SRGB'");
+
+    cudaMemcpy(destPtr, srcPtr, numBytes, cudaMemcpyDefault);
+    anariUnmapFrame(device->handle, (ANARIFrame)handle, channel.c_str());
 #else
-    throw std::runtime_error("pnari::Frame::readGPU() requires building with CUDA support");
+    throw std::runtime_error(
+        "pnari::Frame::readGPU() requires building with CUDA support");
 #endif
   }
-  
+
   py::object Frame::get(const std::string &channelName)
   {
     if (channelName == "channel.color") {
       uint32_t width, height;
       ANARIDataType pixelType;
 
-      const void *mapped
-        = anariMapFrame(device->handle,(ANARIFrame)this->handle,
-                        "channel.color",
-                        &width,&height,&pixelType);
+      const void *mapped =
+          anariMapFrame(device->handle, (ANARIFrame)this->handle,
+                        "channel.color", &width, &height, &pixelType);
       py::object frame;
       if (pixelType == ANARI_FLOAT32_VEC4) {
-        frame
-          = py::array_t<float>(
-                               /* numpy shape */
-                               {(int)height,(int)width,4},
-                               /*! C strides */
-                               {width*4*sizeof(float),
-                                4*sizeof(float),
-                                sizeof(float)},
-                               (float*)mapped);
-      }
-      else if (pixelType == ANARI_UFIXED8_VEC4
-               ||
-               pixelType == ANARI_UFIXED8_RGBA_SRGB) {
-        frame
-          = py::array_t<uint8_t>(
-                                  /* numpy shape */
-                                  {(int)height,(int)width,4},
-                                  /*! C strides */
-                                  {width*4*sizeof(uint8_t),
-                                   4*sizeof(uint8_t),
-                                   sizeof(uint8_t)},
-                                  (uint8_t*)mapped);
-      }
-      else {
+        frame = py::array_t<float>(
+            /* numpy shape */
+            {(int)height, (int)width, 4},
+            /*! C strides */
+            {width * 4 * sizeof(float), 4 * sizeof(float), sizeof(float)},
+            (float *)mapped);
+      } else if (pixelType == ANARI_UFIXED8_VEC4 ||
+                 pixelType == ANARI_UFIXED8_RGBA_SRGB) {
+        frame = py::array_t<uint8_t>(
+            /* numpy shape */
+            {(int)height, (int)width, 4},
+            /*! C strides */
+            {width * 4 * sizeof(uint8_t), 4 * sizeof(uint8_t), sizeof(uint8_t)},
+            (uint8_t *)mapped);
+      } else {
         throw std::runtime_error("currently only supporting frame buffers "
                                  "of format 'ANARI_FLOAT32_VEC4', "
                                  "'ANARI_UFIXED8_VEC4', or "
                                  "'ANARI_UFIXED8_RGBA_SRGB'");
       }
 
-      anariUnmapFrame(device->handle,(ANARIFrame)handle,"channel.color");
+      anariUnmapFrame(device->handle, (ANARIFrame)handle, "channel.color");
       return frame;
     }
 
-    throw std::runtime_error("unsupported channel name '"+channelName
-                             +"' in pynari::Frame::get()");
+    throw std::runtime_error("unsupported channel name '" + channelName +
+                             "' in pynari::Frame::get()");
   }
 
 }

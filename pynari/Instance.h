@@ -22,19 +22,17 @@
 namespace pynari {
 
   struct Geometry;
-  
+
   struct Instance : public Object {
     typedef std::shared_ptr<Instance> SP;
-    
-    Instance(Device::SP device,
-             const std::string &type);
+
+    Instance(Device::SP device, const std::string &type);
     ~Instance() override;
 
     std::string toString() const override;
     ANARIDataType anariType() const override { return ANARI_INSTANCE; }
-    
+
     const std::string type;
-    
   };
 
 }

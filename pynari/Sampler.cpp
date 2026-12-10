@@ -17,17 +17,16 @@
 #include "pynari/Sampler.h"
 
 namespace pynari {
-  
-  Sampler::Sampler(Device::SP device,
-                     const std::string &type)
+
+  Sampler::Sampler(Device::SP device, const std::string &type)
     : Object(device),
       type(type)
   {
-    handle = anari::newObject<anari::Sampler>(device->handle,type.c_str());
-    PYNARI_TRACK_LEAKS(std::cout << "#pynari: have new sampler "
-                       << (int*)this << ":" << (int*)handle << std::endl);
+    handle = anari::newObject<anari::Sampler>(device->handle, type.c_str());
+    PYNARI_TRACK_LEAKS(std::cout << "#pynari: have new sampler " << (int *)this
+                                 << ":" << (int *)handle << std::endl);
   }
-  
+
   Sampler::~Sampler()
   {
     /* do NOT anariRelease() our handle here, for two reasons: First,

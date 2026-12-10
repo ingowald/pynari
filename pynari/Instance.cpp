@@ -19,14 +19,13 @@
 
 namespace pynari {
 
-  Instance::Instance(Device::SP device,
-                     const std::string &type)
+  Instance::Instance(Device::SP device, const std::string &type)
     : Object(device),
       type(type)
   {
-    handle = anari::newObject<anari::Instance>(device->handle,type.c_str());
+    handle = anari::newObject<anari::Instance>(device->handle, type.c_str());
   }
-  
+
   Instance::~Instance()
   {
     /* do NOT anariRelease() our handle here, for two reasons: First,
@@ -41,7 +40,8 @@ namespace pynari {
   }
 
   std::string Instance::toString() const
-  { return "pynari::Instance<"+type+">"; }
+  {
+    return "pynari::Instance<" + type + ">";
+  }
 
 }
-

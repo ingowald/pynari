@@ -22,14 +22,13 @@ namespace pynari {
 
   struct SpatialField : public Object {
     typedef std::shared_ptr<SpatialField> SP;
-    
-    SpatialField(Device::SP device,
-                 const std::string &type);
+
+    SpatialField(Device::SP device, const std::string &type);
     ~SpatialField() override;
     std::string toString() const override;
-    
+
     ANARIDataType anariType() const override { return ANARI_SPATIAL_FIELD; }
-    
+
     const std::string type;
   };
 

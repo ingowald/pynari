@@ -1,0 +1,58 @@
+# pynari code style: emacs/cc-mode-like layout with 2-space indents,
+# namespace contents indented, function bodies' braces on their own
+# line, control-statement braces on the same line.
+#
+# format everything with:   cmake --build <builddir> --target format
+# check (eg, in CI) with:   cmake --build <builddir> --target format-check
+---
+Language: Cpp
+BasedOnStyle: LLVM
+ColumnLimit: 80
+IndentWidth: 2
+ContinuationIndentWidth: 4
+UseTab: Never
+NamespaceIndentation: All
+AccessModifierOffset: -2
+IndentCaseLabels: false
+IndentPPDirectives: None
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterCaseLabel: false
+  AfterClass: false
+  AfterControlStatement: Never
+  AfterEnum: false
+  AfterFunction: true
+  AfterNamespace: false
+  AfterStruct: false
+  AfterUnion: false
+  AfterExternBlock: false
+  BeforeCatch: false
+  BeforeElse: false
+  BeforeLambdaBody: false
+  BeforeWhile: false
+  IndentBraces: false
+  SplitEmptyFunction: false
+  SplitEmptyRecord: false
+  SplitEmptyNamespace: false
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: true
+BreakConstructorInitializers: BeforeColon
+ConstructorInitializerIndentWidth: 2
+PackConstructorInitializers: Never
+AlignAfterOpenBracket: Align
+AlignOperands: Align
+AlignTrailingComments: true
+AlwaysBreakTemplateDeclarations: Yes
+PointerAlignment: Right
+ReferenceAlignment: Right
+SortIncludes: Never
+ReflowComments: false
+MaxEmptyLinesToKeep: 2
+KeepEmptyLinesAtTheStartOfBlocks: false
+FixNamespaceComments: false
+SpaceAfterCStyleCast: false
+SpaceBeforeParens: ControlStatements
+...

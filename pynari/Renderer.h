@@ -22,14 +22,13 @@ namespace pynari {
 
   struct Renderer : public Object {
     typedef std::shared_ptr<Renderer> SP;
-    
-    Renderer(Device::SP device,
-           const std::string &type);
+
+    Renderer(Device::SP device, const std::string &type);
     ~Renderer() override;
 
     std::string toString() const override;
     ANARIDataType anariType() const override { return ANARI_RENDERER; }
-    
+
     const std::string type;
   };
 

@@ -22,13 +22,12 @@ namespace pynari {
 
   struct Material : public Object {
     typedef std::shared_ptr<Material> SP;
-    
-    Material(Device::SP device,
-             const std::string &type);
+
+    Material(Device::SP device, const std::string &type);
     ~Material() override;
     std::string toString() const override { return "pynari::Material"; }
     ANARIDataType anariType() const override { return ANARI_MATERIAL; }
-    
+
     const std::string type;
   };
 

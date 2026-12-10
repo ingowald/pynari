@@ -22,7 +22,7 @@ namespace pynari {
 
   struct Surface : public Object {
     typedef std::shared_ptr<Surface> SP;
-    
+
     Surface(Device::SP device);
     virtual ~Surface();
 

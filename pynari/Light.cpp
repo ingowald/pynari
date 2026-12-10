@@ -18,16 +18,15 @@
 
 namespace pynari {
 
-  Light::Light(Device::SP device,
-               const std::string &type)
+  Light::Light(Device::SP device, const std::string &type)
     : Object(device),
       type(type)
   {
-    handle = anari::newObject<anari::Light>(device->handle,type.c_str());
-    PYNARI_TRACK_LEAKS(std::cout << "#pynari: have new light "
-                       << (int*)this << ":" << (int*)handle << std::endl);
+    handle = anari::newObject<anari::Light>(device->handle, type.c_str());
+    PYNARI_TRACK_LEAKS(std::cout << "#pynari: have new light " << (int *)this
+                                 << ":" << (int *)handle << std::endl);
   }
-  
+
   Light::~Light()
   {
     /* do NOT anariRelease() our handle here, for two reasons: First,
@@ -42,6 +41,8 @@ namespace pynari {
   }
 
   std::string Light::toString() const
-  { return "pynari::Light<"+type+">"; }
-  
+  {
+    return "pynari::Light<" + type + ">";
+  }
+
 }

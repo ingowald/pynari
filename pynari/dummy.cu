@@ -10,6 +10,4 @@ __global__ void dummyKernel_pynari()
 extern "C" void dummy_pynari()
 {
   dummyKernel_pynari<<<32, 32>>>();
- 
 }
-

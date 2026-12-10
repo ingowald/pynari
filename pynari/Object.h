@@ -23,7 +23,7 @@
 namespace pynari {
 
   struct Device;
-  
+
   std::string to_string(anari::DataType type);
 
   /*! converts a python value (scalar, tuple, list, or numpy array -
@@ -41,7 +41,7 @@ namespace pynari {
       memory owned by anari (eg, a mapped array) */
   py::array numpyViewOf(anari::DataType type, void *ptr,
                         const std::vector<uint64_t> &dims,
-                        uint64_t elementStride=0);
+                        uint64_t elementStride = 0);
   /*! returns the anari data type for a given object type name as
       used in anariNewObject() (eg, "geometry"); or ANARI_OBJECT if
       not a known core type */
@@ -66,41 +66,36 @@ namespace pynari {
       material, renderg,e tcpp */
   struct Object : public std::enable_shared_from_this<Object> {
     typedef std::shared_ptr<Object> SP;
-    
+
     Object(Device::SP device);
-    
+
     virtual ~Object();
     virtual std::string toString() const = 0;
 
     virtual ANARIDataType anariType() const = 0;
-    
+
     void commit();
 
-    void set_object(const char *name, int type,
-                    const Object::SP &object);
-    void set_object_notype(const char *name, 
-                    const Object::SP &object);
+    void set_object(const char *name, int type, const Object::SP &object);
+    void set_object_notype(const char *name, const Object::SP &object);
     void set_and_release_object(const char *name, int type,
-                               const Object::SP &object);
-    void set_and_release_object_notype(const char *name, 
-                                      const Object::SP &object);
-    void set_string(const char *name, int type, 
-                    const std::string &stringValue);
+                                const Object::SP &object);
+    void set_and_release_object_notype(const char *name,
+                                       const Object::SP &object);
+    void set_string(const char *name, int type, const std::string &stringValue);
     void set_string_notype(const char *name, //int type,
                            const std::string &stringValue);
     /*! generic fall-back for setting a parameter of any (non-object)
         anari data type from any python value (scalar, tuple, list,
         numpy array); this is what the type-specific setters fall
         back to for types they do not handle themselves */
-    void set_generic(const char *name, int type,
-                     const py::object &value);
+    void set_generic(const char *name, int type, const py::object &value);
     void unsetParameter(const char *name);
     void unsetAllParameters();
 
     /*! queries a property of this object; returns None if the
         property is not available */
-    py::object getProperty(const std::string &name, int type,
-                           int waitMask);
+    py::object getProperty(const std::string &name, int type, int waitMask);
 
     /*! maps a parameter array (anariMapParameterArray<N>D), and
         returns a numpy view into the mapped memory; must be
@@ -115,61 +110,42 @@ namespace pynari {
     void retain();
 
     /*! DEPRECATED for compatibility only! */
-    void setArray_list(const char *name, int type, 
-                       const py::list &list);
+    void setArray_list(const char *name, int type, const py::list &list);
     /*! DEPRECATED for compatibility only! */
-    void setArray_np(const char *name, int type, 
-                     const py::buffer &buffer);
-    
-    
-    void setArray1D_list(const char *name, int type, 
-                         const py::list &list);
-    void setArray1D_np(const char *name, int type, 
-                       const py::buffer &buffer);
-    void setArray2D_list(const char *name, int type, 
-                         const py::list &list);
-    void setArray3D_list(const char *name, int type, 
-                         const py::list &list);
-    void setArray2D_np(const char *name, int type, 
-                       const py::buffer &buffer);
-    void setArray3D_np(const char *name, int type, 
-                       const py::buffer &buffer);
-    void set_box1(const char *name, int type,
-                  const helium::box1 b);
-    void set_float(const char *name, int type,
-                   float v);
-    void set_float2(const char *name, int type, 
-                    const std::tuple<float,float> &v);
-    void set_float3(const char *name, int type, 
-                    const std::tuple<float,float,float> &v);
-    void set_float4(const char *name, int type, 
-                    const std::tuple<float,float,float,float> &v);
-    void set_float12(const char *name, int type, 
-                     const std::tuple<
-                     float,float,float,float,
-                     float,float,float,float,
-                     float,float,float,float> &v);
-    void set_float16(const char *name, int type, 
-                     const std::tuple<
-                     float,float,float,float,
-                     float,float,float,float,
-                     float,float,float,float,
-                     float,float,float,float> &v);
-    void set_float_vec(const char *name, int type, 
-                       const std::vector<float> &v);
-    void set_uint(const char *name, int type,
-                  uint v);
-    void set_ulong(const char *name,
-                   int type,
-                   uint64_t v);
-    void set_uint2(const char *name, int type, 
-                   const std::tuple<uint,uint> &v);
-    void set_uint3(const char *name, int type, 
-                   const std::tuple<uint,uint,uint> &v);
-    void set_uint4(const char *name, int type, 
-                   const std::tuple<uint,uint,uint,uint> &v);
-    void set_uint_vec(const char *name, int type, 
-                      const std::vector<uint> &v);
+    void setArray_np(const char *name, int type, const py::buffer &buffer);
+
+
+    void setArray1D_list(const char *name, int type, const py::list &list);
+    void setArray1D_np(const char *name, int type, const py::buffer &buffer);
+    void setArray2D_list(const char *name, int type, const py::list &list);
+    void setArray3D_list(const char *name, int type, const py::list &list);
+    void setArray2D_np(const char *name, int type, const py::buffer &buffer);
+    void setArray3D_np(const char *name, int type, const py::buffer &buffer);
+    void set_box1(const char *name, int type, const helium::box1 b);
+    void set_float(const char *name, int type, float v);
+    void set_float2(const char *name, int type,
+                    const std::tuple<float, float> &v);
+    void set_float3(const char *name, int type,
+                    const std::tuple<float, float, float> &v);
+    void set_float4(const char *name, int type,
+                    const std::tuple<float, float, float, float> &v);
+    void
+    set_float12(const char *name, int type,
+                const std::tuple<float, float, float, float, float, float,
+                                 float, float, float, float, float, float> &v);
+    void set_float16(const char *name, int type,
+                     const std::tuple<float, float, float, float, float, float,
+                                      float, float, float, float, float, float,
+                                      float, float, float, float> &v);
+    void set_float_vec(const char *name, int type, const std::vector<float> &v);
+    void set_uint(const char *name, int type, uint v);
+    void set_ulong(const char *name, int type, uint64_t v);
+    void set_uint2(const char *name, int type, const std::tuple<uint, uint> &v);
+    void set_uint3(const char *name, int type,
+                   const std::tuple<uint, uint, uint> &v);
+    void set_uint4(const char *name, int type,
+                   const std::tuple<uint, uint, uint, uint> &v);
+    void set_uint_vec(const char *name, int type, const std::vector<uint> &v);
     void assertThisObjectIsValid();
 
     /*! this is the function that gets called when the *app* calls
@@ -205,12 +181,12 @@ namespace pynari {
         the virtual toString(), which at the point in time when parent
         descrutor gets called is no longer valid. */
     void fallbackDestructAndWarn(const std::string &objectDescription);
-    
-    Device::SP    device;
+
+    Device::SP device;
     anari::Object handle = {};
     /*! number of references the *app* holds on this object (1 after
         creation, +1 for each retain(), -1 for each release()) */
-    int           appRefCount = 1;
+    int appRefCount = 1;
   };
 
   /*! returns true if the given python list contains (only)
@@ -222,18 +198,19 @@ namespace pynari {
       type that pynari does not otherwise know about */
   struct GenericObject : public Object {
     typedef std::shared_ptr<GenericObject> SP;
-    
-    GenericObject(Device::SP device,
-                  const std::string &objectType,
+
+    GenericObject(Device::SP device, const std::string &objectType,
                   const std::string &subtype);
     ~GenericObject() override;
     std::string toString() const override
-    { return "pynari::GenericObject("+objectType+":"+subtype+")"; }
+    {
+      return "pynari::GenericObject(" + objectType + ":" + subtype + ")";
+    }
     ANARIDataType anariType() const override { return dataType; }
 
-    const std::string     objectType;
-    const std::string     subtype;
+    const std::string objectType;
+    const std::string subtype;
     const anari::DataType dataType;
   };
-  
+
 }

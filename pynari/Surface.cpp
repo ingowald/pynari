@@ -22,10 +22,10 @@ namespace pynari {
     : Object(device)
   {
     handle = anari::newObject<anari::Surface>(device->handle);
-    PYNARI_TRACK_LEAKS(std::cout << "#pynari: have new surface "
-                       << (int*)this << ":" << (int*)handle << std::endl);
+    PYNARI_TRACK_LEAKS(std::cout << "#pynari: have new surface " << (int *)this
+                                 << ":" << (int *)handle << std::endl);
   }
-  
+
   Surface::~Surface()
   {
     /* do NOT anariRelease() our handle here, for two reasons: First,

@@ -18,12 +18,11 @@
 
 namespace pynari {
 
-  Camera::Camera(Device::SP device,
-                 const std::string &type)
+  Camera::Camera(Device::SP device, const std::string &type)
     : Object(device),
       type(type)
   {
-    handle = anari::newObject<anari::Camera>(device->handle,type.c_str());
+    handle = anari::newObject<anari::Camera>(device->handle, type.c_str());
   }
 
   Camera::~Camera()
@@ -40,8 +39,8 @@ namespace pynari {
   }
 
   std::string Camera::toString() const
-  { return "pynari::Camera<"+type+">"; }
-  
+  {
+    return "pynari::Camera<" + type + ">";
+  }
+
 }
-
-

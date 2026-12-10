@@ -1,0 +1,20 @@
+name: clang-format
+
+on: [push, pull_request]
+
+jobs:
+  format-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: install clang-format
+        # pinned to the version the code was formatted with, since
+        # different clang-format versions can format differently
+        run: pip install clang-format==21.1.8
+      - name: check formatting
+        run: |
+          clang-format --version
+          clang-format --dry-run --Werror pynari/*.cpp pynari/*.h pynari/*.cu

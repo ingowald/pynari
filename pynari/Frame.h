@@ -26,13 +26,13 @@ namespace pynari {
   struct Camera;
   struct FrameBuffer;
   struct Data;
-  
+
   struct Frame : public Object {
     typedef std::shared_ptr<Frame> SP;
-    
+
     Frame(Device::SP device);
     ~Frame() override;
-    
+
     std::string toString() const override;
     ANARIDataType anariType() const override { return ANARI_FRAME; }
 
@@ -47,11 +47,10 @@ namespace pynari {
     void unmap(const std::string &channel);
 
     void readGPU(uint64_t devicePtr, const std::string &channel);
-    
+
     /*! read a given frame buffer channel, and return it in a
         np::array of proper dimensions */
     py::object get(const std::string &channelName);
-    
   };
 
 }

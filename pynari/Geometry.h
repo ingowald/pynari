@@ -23,12 +23,14 @@ namespace pynari {
 
   struct Geometry : public Object {
     typedef std::shared_ptr<Geometry> SP;
-    
-    Geometry(Device::SP device,
-             const std::string &type);
+
+    Geometry(Device::SP device, const std::string &type);
     ~Geometry() override;
 
-    std::string toString() const override { return "pynari::Geometry<"+type+">"; }
+    std::string toString() const override
+    {
+      return "pynari::Geometry<" + type + ">";
+    }
     ANARIDataType anariType() const override { return ANARI_GEOMETRY; }
 
     const std::string type;

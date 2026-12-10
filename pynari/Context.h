@@ -48,10 +48,10 @@ namespace pynari {
       'Device' class, not this context */
   struct Context {
     typedef std::shared_ptr<Context> SP;
-    
+
     Context(const std::string &libName, const std::string &subName,
             const py::dict &initializers = py::dict());
-    
+
     virtual ~Context();
 
     static SP create(const std::string &libName, const std::string &devName);
@@ -65,7 +65,7 @@ namespace pynari {
     std::shared_ptr<Group> newGroup(const py::list &list);
     // std::shared_ptr<Group> newGroup(const py::list &list);
     std::shared_ptr<Frame> newFrame();
-    std::shared_ptr<Geometry> newGeometry(const std::string &type); 
+    std::shared_ptr<Geometry> newGeometry(const std::string &type);
     std::shared_ptr<Instance> newInstance(const std::string &type);
     std::shared_ptr<Camera> newCamera(const std::string &type);
     std::shared_ptr<Renderer> newRenderer(const std::string &type);
@@ -77,24 +77,22 @@ namespace pynari {
     std::shared_ptr<Array> newArray1D(int type, const py::buffer &buffer);
     std::shared_ptr<Array> newArray2D(int type, const py::buffer &buffer);
     std::shared_ptr<Array> newArray3D(int type, const py::buffer &buffer);
-    std::shared_ptr<Array> newArray_objects(int type,
-                                            const py::list &list); 
-    std::shared_ptr<Array> newArray1D_objects(int type,
-                                            const py::list &list);
+    std::shared_ptr<Array> newArray_objects(int type, const py::list &list);
+    std::shared_ptr<Array> newArray1D_objects(int type, const py::list &list);
     std::shared_ptr<Array> newArray2D_list(int type, const py::list &list);
     std::shared_ptr<Array> newArray3D_list(int type, const py::list &list);
     std::shared_ptr<Material> newMaterial(const std::string &type);
     std::shared_ptr<Light> newLight(const std::string &type);
 
     std::vector<std::string> getObjectSubtypes(int type);
-    
-    std::map<std::string/*desc*/,py::object>
+
+    std::map<std::string /*desc*/, py::object>
     getObjectInfo(int type, const std::string &subtype);
-    
-    std::map<std::string/*desc*/,py::object>
+
+    std::map<std::string /*desc*/, py::object>
     getParameterInfo(int type, const std::string &subtype,
                      const std::string &paramName, int paramType);
-    
+
     /*! allows to query whether the user has already explicitly called
       contextDestroy. if so, any releases of handles are no longer
       valid because whatever they may have pointed to inside the
@@ -104,9 +102,7 @@ namespace pynari {
     // void destroy();
 
     /*! DEVICE setparamter ... */
-    void set_ulong(const char *name,
-                   int type,
-                   uint64_t v);
+    void set_ulong(const char *name, int type, uint64_t v);
     /*! DEVICE setParameter for any (non-object) type */
     void set_generic(const char *name, int type, const py::object &value);
     void unsetParameter(const char *name);
@@ -123,15 +119,15 @@ namespace pynari {
       refcoutned by python and may thus stay alive for a while
       longer) */
     void releaseFromApp();
-    
+
     Device::SP device;
     std::mutex mutex;
   };
 
-  std::shared_ptr<Context> createContext(const std::string &libName,
-					 const std::string &devName="default",
-                                         const py::dict &initializers
-                                         = py::dict());
+  std::shared_ptr<Context>
+  createContext(const std::string &libName,
+                const std::string &devName = "default",
+                const py::dict &initializers = py::dict());
   /*! anariGetDeviceSubtypes() for the given library */
   std::vector<std::string> getDeviceSubtypes(const std::string &libName);
   /*! anariGetDeviceExtensions() for given library and device subtype */

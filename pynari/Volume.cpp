@@ -18,12 +18,11 @@
 
 namespace pynari {
 
-  Volume::Volume(Device::SP device,
-                 const std::string &type)
+  Volume::Volume(Device::SP device, const std::string &type)
     : Object(device),
       type(type)
   {
-    handle = anari::newObject<anari::Volume>(device->handle,type.c_str());
+    handle = anari::newObject<anari::Volume>(device->handle, type.c_str());
   }
 
   Volume::~Volume()
@@ -40,8 +39,8 @@ namespace pynari {
   }
 
   std::string Volume::toString() const
-  { return "pynari::Volume"; }
-  
+  {
+    return "pynari::Volume";
+  }
+
 }
-
-

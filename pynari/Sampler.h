@@ -26,14 +26,13 @@ namespace pynari {
     typedef std::shared_ptr<Sampler> SP;
 
     /*! constructor, for given subtype on given device */
-    Sampler(Device::SP device,
-            const std::string &type);
+    Sampler(Device::SP device, const std::string &type);
     ~Sampler() override;
-    
-    std::string   toString()  const override { return "pynari::Sampler"; }
+
+    std::string toString() const override { return "pynari::Sampler"; }
     ANARIDataType anariType() const override { return ANARI_SAMPLER; }
-    
+
     const std::string type;
   };
-  
+
 }

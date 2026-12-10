@@ -26,13 +26,13 @@ namespace pynari {
   struct Camera;
   struct FrameBuffer;
   struct Data;
-  
+
   struct World : public Object {
     typedef std::shared_ptr<World> SP;
-    
+
     World(Device::SP device);
     ~World() override;
-    
+
     std::string toString() const override { return "pynari::World"; }
     ANARIDataType anariType() const override { return ANARI_WORLD; }
 

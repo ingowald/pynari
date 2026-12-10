@@ -18,16 +18,15 @@
 
 namespace pynari {
 
-  Geometry::Geometry(Device::SP device,
-                     const std::string &type)
+  Geometry::Geometry(Device::SP device, const std::string &type)
     : Object(device),
       type(type)
   {
-    handle = anari::newObject<anari::Geometry>(device->handle,type.c_str());
-    PYNARI_TRACK_LEAKS(std::cout << "#pynari: have new geometry "
-                       << (int*)this << ":" << (int*)handle << std::endl);
+    handle = anari::newObject<anari::Geometry>(device->handle, type.c_str());
+    PYNARI_TRACK_LEAKS(std::cout << "#pynari: have new geometry " << (int *)this
+                                 << ":" << (int *)handle << std::endl);
   }
-  
+
   Geometry::~Geometry()
   {
     /* do NOT anariRelease() our handle here, for two reasons: First,

@@ -22,14 +22,13 @@ namespace pynari {
 
   struct Light : public Object {
     typedef std::shared_ptr<Light> SP;
-    
-    Light(Device::SP device,
-          const std::string &type);
+
+    Light(Device::SP device, const std::string &type);
     ~Light() override;
-    
+
     std::string toString() const override;
     ANARIDataType anariType() const override { return ANARI_LIGHT; }
-    
+
     const std::string type;
   };
 
