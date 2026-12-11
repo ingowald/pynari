@@ -16,7 +16,7 @@
 
 set(PYNARI_VERSION_MAJOR 1)
 set(PYNARI_VERSION_MINOR 4)
-set(PYNARI_VERSION_PATCH 2)
+set(PYNARI_VERSION_PATCH 3)
 
 cmake_minimum_required(VERSION 3.28)
 
@@ -88,6 +88,19 @@ if (PYNARI_EMBED_BARNEY)
       set(BARNEY_BACKEND_${BACKEND} OFF CACHE BOOL "" FORCE)
     endif()
   endforeach()
+  # barney's own embree build is SSE4.2-only; for the embedded cpu
+  # backend also build embree's AVX2 kernels. embree selects the best
+  # ISA at runtime, so SSE4.2 remains the baseline requirement. AVX has
+  # to be enabled along with AVX2: embree compiles some code shared by
+  # all 8-wide ISAs only as part of its AVX build, and fails to link
+  # without it. (FORCE, so this also applies to build dirs configured
+  # before.)
+  option(PYNARI_EMBREE_AVX2
+    "build embree's AVX2 kernels for the embedded barney cpu backend" ON)
+  if (CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+    set(EMBREE_ISA_AVX  ${PYNARI_EMBREE_AVX2} CACHE BOOL "" FORCE)
+    set(EMBREE_ISA_AVX2 ${PYNARI_EMBREE_AVX2} CACHE BOOL "" FORCE)
+  endif()
   # EXCLUDE_FROM_ALL: only build the parts of barney pynari links to
   add_subdirectory(${PYNARI_BARNEY_SOURCE_DIR} embedded_barney EXCLUDE_FROM_ALL)
 endif()
