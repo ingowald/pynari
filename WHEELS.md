@@ -44,6 +44,12 @@ Building:
   (3.9 and 3.10 are untested on linux).
 - Windows: `scripts/build-windows-wheels.ps1 -BarneyDir <dir> -AnariDir <dir>`;
   use `-Pythons` for versions other than 3.11-3.14.
+- Start with an empty work directory (`build-wheels/`) and output
+  directory (`wheelhouse/`). Both are kept across runs: on linux, the
+  repair step processes every wheel in `build-wheels/raw`, including
+  ones left over from 1.4.2, and build directories configured with
+  another CUDA version should not be reused. Save any 1.4.2 wheels that
+  still have to be uploaded first.
 - `PYNARI_EMBREE_AVX2` (default ON) controls the AVX2 kernels. It turns
   on `EMBREE_ISA_AVX` as well, and has to: with only `EMBREE_ISA_AVX2`,
   the linux module builds, but fails to import with undefined
