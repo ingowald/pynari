@@ -4,6 +4,68 @@ For each `pynari` release on PyPI, this file records the exact sources
 and tools its wheels were built with. When uploading new wheels, please
 add them here.
 
+## Building 1.4.3: what to do
+
+(Once the 1.4.3 wheels are released, replace this section with a regular
+"1.4.3" entry, in the same form as the one for 1.4.2 below.)
+
+New since 1.4.2: the embedded embree (cpu backend) is built with AVX and
+AVX2 kernels in addition to SSE4.2; embree picks the best one at runtime.
+
+Status: windows and linux wheels both get built on the windows machine,
+the linux ones in docker. 1.4.3 linux wheels have so far neither been
+built nor uploaded. A trial build of the same AVX2 change (linux, CUDA
+13.3, still labelled 1.4.2) worked, but must not be uploaded. The AVX2
+change has not been tried with MSVC yet.
+
+Before building:
+
+- **Finish 1.4.2 first.** Anything still to be built or uploaded as
+  1.4.2 has to be built from pynari `52f769e`, not from the head of
+  `iw/wheels`, which is 1.4.3. PyPI does not allow replacing a file once
+  it is uploaded.
+- **Sources:** pynari `iw/wheels` (`c2a4d12` or later), and barney
+  `iw/kill-multi-rtc` (`8059b67` or later), with submodules. Both should
+  be clean checkouts of pushed commits: the build scripts use whatever
+  is on disk, including uncommitted changes.
+- **CUDA 12.8 for linux, too** (see the note on CUDA versions under
+  1.4.2). `docker/wheels/Dockerfile` as of `c2a4d12` still says
+  `CUDA_VERSION=13-3`; change it to `12-8` if that has not happened yet.
+- **Tag:** `v1.4.3` points to `c2a4d12`, i.e., to before the CUDA 12.8
+  change. The tag should end up on the commit the wheels are built from;
+  check with Ingo before moving it (or use 1.4.4 instead).
+
+Building:
+
+- Linux: `docker/wheels/build-linux-wheels.sh <barney-dir>`. This builds
+  python 3.11-3.14 by default; to also cover 3.9 and 3.10, as the 1.4.2
+  windows wheels do, set `PYTHONS="cp39 cp310 cp311 cp312 cp313 cp314"`
+  (3.9 and 3.10 are untested on linux).
+- Windows: `scripts/build-windows-wheels.ps1 -BarneyDir <dir> -AnariDir <dir>`;
+  use `-Pythons` for versions other than 3.11-3.14.
+- `PYNARI_EMBREE_AVX2` (default ON) controls the AVX2 kernels. It turns
+  on `EMBREE_ISA_AVX` as well, and has to: with only `EMBREE_ISA_AVX2`,
+  the linux module builds, but fails to import with undefined
+  `embree::CurveNi<8>` symbols.
+- The linux trial wheels were about 19.5 MB each (12.4 MB without AVX2).
+
+Testing, before uploading:
+
+- Every wheel, without a GPU: install it into a clean environment (for
+  linux, a plain `python:3.X-slim` container) together with `matplotlib`
+  and `pillow`, run `samples/sample04.py -o out.png`, and look at the
+  image. This has to fall back to the cpu backend. A message about
+  `cudaGetDeviceCount` failing with code 35 is expected, and harmless.
+- At least one wheel per platform, with a GPU: run the same sample with
+  the environment variable `PYNARI_DBG=1`, and check that it prints
+  `created embedded barney device (backend 'optix')`. Without checking
+  this, a wheel that cannot use OptiX just falls back to the cpu
+  backend, and looks like it works.
+- Make sure `ANARI_LIBRARY` is not set in either test; if it is, pynari
+  loads that library instead of the embedded barney.
+
+After uploading: record commits, toolchain, and SHA-256 sums here.
+
 ## 1.4.2
 
 ### Windows (`win_amd64`)
