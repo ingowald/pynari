@@ -39,7 +39,8 @@ Building:
 
 - Linux: `docker/wheels/build-linux-wheels.sh <barney-dir>`. This builds
   python 3.11-3.14 by default; to also cover 3.9 and 3.10, as the 1.4.2
-  windows wheels do, set `PYTHONS="cp39 cp310 cp311 cp312 cp313 cp314"`
+  windows wheels do, set
+  `PYTHONS="cp39-cp39 cp310-cp310 cp311-cp311 cp312-cp312 cp313-cp313 cp314-cp314"`
   (3.9 and 3.10 are untested on linux).
 - Windows: `scripts/build-windows-wheels.ps1 -BarneyDir <dir> -AnariDir <dir>`;
   use `-Pythons` for versions other than 3.11-3.14.
