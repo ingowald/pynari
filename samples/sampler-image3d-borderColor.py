@@ -113,7 +113,7 @@ bg_gradient = device.newArray2D(anari.float4, bg_values)
 renderer = device.newRenderer('default')
 renderer.setParameter('ambientRadiance',anari.FLOAT32, 1.)
 renderer.setParameter('background', anari.ARRAY2D, bg_gradient)
-if anari.has_cuda_capable_gpu():
+if anari.has_gpu():
     # actually we have denoising on the gpu, so probably need way less...
     renderer.setParameter('pixelSamples', anari.INT32, 1024)
 else:

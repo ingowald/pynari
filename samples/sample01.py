@@ -88,7 +88,7 @@ bg_gradient = device.newArray2D(anari.float4, bg_values)
 
 
 renderer = device.newRenderer('default')
-if anari.has_cuda_capable_gpu():
+if anari.has_gpu():
     renderer.setParameter('pixelSamples', anari.INT32, 128)
 else:
     renderer.setParameter('pixelSamples', anari.INT32, 8)

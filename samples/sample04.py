@@ -230,8 +230,8 @@ bg_gradient = device.newArray2D(anari.float4, bg_values)
 renderer = device.newRenderer('default')
 renderer.setParameter('ambientRadiance',anari.FLOAT32, .4)
 renderer.setParameter('background', anari.ARRAY2D, bg_gradient)
-if anari.has_cuda_capable_gpu():
-   print('@pynari: detected cuda-capable GPU; using higher res and sample count')
+if anari.has_gpu():
+   print('@pynari: detected a GPU; using higher res and sample count')
    renderer.setParameter('pixelSamples', anari.INT32, 16)
 else:
    renderer.setParameter('pixelSamples', anari.INT32, 4)

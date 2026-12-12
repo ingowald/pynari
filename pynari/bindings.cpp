@@ -37,6 +37,9 @@ using namespace pynari;
 
 namespace pynari {
   bool has_cuda_capable_gpu();
+  /*! whether there is a GPU that pynari can render on: one that an
+      embedded barney can use (CUDA or vulkan), or any CUDA one */
+  bool has_gpu();
 }
 
 PYBIND11_MODULE(pynari, m)
@@ -394,6 +397,7 @@ PYBIND11_MODULE(pynari, m)
   // // -------------------------------------------------------
 
   m.def("has_cuda_capable_gpu", &pynari::has_cuda_capable_gpu);
+  m.def("has_gpu", &pynari::has_gpu);
 
   context.def("newCamera", &pynari::Context::newCamera);
   context.def("newGroup", &pynari::Context::newGroup,

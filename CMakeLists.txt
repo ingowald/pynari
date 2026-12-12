@@ -38,8 +38,13 @@ endif()
 set(PYNARI_HAVE_CUDA OFF)
 include(CheckLanguage)
 set(CUDA_ARCHITECTURES_INIT "all-major")
-check_language(CUDA)
-if (CMAKE_CUDA_COMPILER)
+# (the pynari-vulkan wheels turn this off, so that they don't depend on
+# whether the build machine happens to have CUDA installed)
+option(PYNARI_ENABLE_CUDA "use CUDA, if there is a CUDA compiler" ON)
+if (PYNARI_ENABLE_CUDA)
+  check_language(CUDA)
+endif()
+if (PYNARI_ENABLE_CUDA AND CMAKE_CUDA_COMPILER)
   enable_language(CUDA)
   set(PYNARI_HAVE_CUDA ON)
   message("found CUDA: ${CMAKE_CUDA_COMPILER}")
@@ -72,15 +77,15 @@ option(PYNARI_EMBED_BARNEY
   "statically link barney's ANARI device into pynari, and use it as 'default' device"
   OFF)
 set(PYNARI_EMBED_BARNEY_BACKENDS "optix;cpu" CACHE STRING
-  "barney backends to embed, in the order in which they get tried at runtime")
+  "barney backends to embed, in the order in which they get tried at runtime ('vulkan' requires barney-vkn)")
 set(PYNARI_BARNEY_SOURCE_DIR "" CACHE PATH
-  "barney source tree; with PYNARI_EMBED_BARNEY, barney gets built from this as part of pynari")
+  "barney (or barney-vkn) source tree; with PYNARI_EMBED_BARNEY, barney gets built from this as part of pynari")
 if (PYNARI_EMBED_BARNEY)
   if (NOT PYNARI_BARNEY_SOURCE_DIR)
     message(FATAL_ERROR "PYNARI_EMBED_BARNEY requires PYNARI_BARNEY_SOURCE_DIR "
       "(the barney source tree to build barney from)")
   endif()
-  foreach (backend cpu cuda optix hip hiprt)
+  foreach (backend cpu cuda optix hip hiprt vulkan)
     string(TOUPPER ${backend} BACKEND)
     if (${backend} IN_LIST PYNARI_EMBED_BARNEY_BACKENDS)
       set(BARNEY_BACKEND_${BACKEND} ON CACHE BOOL "" FORCE)
@@ -101,6 +106,9 @@ if (PYNARI_EMBED_BARNEY)
     set(EMBREE_ISA_AVX  ${PYNARI_EMBREE_AVX2} CACHE BOOL "" FORCE)
     set(EMBREE_ISA_AVX2 ${PYNARI_EMBREE_AVX2} CACHE BOOL "" FORCE)
   endif()
+  # none of this uses C++20 modules, but newer cmakes would still scan all
+  # of barney-vkn's sources for them, which also does not work with ccache
+  set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
   # EXCLUDE_FROM_ALL: only build the parts of barney pynari links to
   add_subdirectory(${PYNARI_BARNEY_SOURCE_DIR} embedded_barney EXCLUDE_FROM_ALL)
 endif()

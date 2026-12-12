@@ -1,0 +1,77 @@
+# build environment for pynari-vulkan linux wheels (see
+# build-linux-wheels.sh): manylinux_2_28 + slang compiler + vulkan headers
+# and loader + ANARI SDK. Does not need (or have) CUDA. pynari and
+# barney-vkn sources are NOT part of the image; they get mounted when
+# building wheels.
+FROM quay.io/pypa/manylinux_2_28_x86_64:latest
+
+# tag, branch, or full commit hash; keep this the same as in Dockerfile
+ARG ANARI_VERSION=e0e371d1198dc5e00b704a6556cf9ade34c72bf6
+# the version that barney-vkn's slang code was developed with
+ARG SLANG_VERSION=2026.1.1
+# for both headers and loader
+ARG VULKAN_VERSION=1.4.341
+# parallel compile jobs (default: all cores)
+ARG JOBS=
+
+RUN dnf -y install ccache && dnf clean all
+
+# slang compiler (only needed for building: wheels contain SPIR-V). the
+# regular linux binaries need a newer glibc than this image has. the ones
+# for glibc 2.27 do work, but need a newer libstdc++, so put that (from
+# conda-forge, which builds it for old glibcs) where only slangc finds it
+RUN mkdir -p /opt/slang \
+ && curl -fsSL https://github.com/shader-slang/slang/releases/download/v${SLANG_VERSION}/slang-${SLANG_VERSION}-linux-x86_64-glibc-2.27.tar.gz \
+    | tar -C /opt/slang -xz \
+ && curl -fsSL -o /tmp/libstdcxx.tar.bz2 \
+      https://conda.anaconda.org/conda-forge/linux-64/libstdcxx-ng-12.2.0-h46fd767_19.tar.bz2 \
+ && echo "0289e6a7b9a5249161a3967909e12dcfb4ab4475cdede984635d3fb65c606f08  /tmp/libstdcxx.tar.bz2" \
+    | sha256sum -c - \
+ && tar -C /opt/slang -xjf /tmp/libstdcxx.tar.bz2 --wildcards 'lib/libstdc++.so*' \
+ && rm /tmp/libstdcxx.tar.bz2 \
+ && /opt/slang/bin/slangc -v
+ENV PATH=/opt/slang/bin:${PATH}
+
+# vulkan headers and loader. the wheels only link to the loader, and use
+# the one on the user's machine
+RUN for repo in Vulkan-Headers Vulkan-Loader; do \
+      git clone -q --depth 1 -b v${VULKAN_VERSION} \
+        https://github.com/KhronosGroup/${repo}.git /tmp/${repo} \
+   && cmake -S /tmp/${repo} -B /tmp/${repo}/build \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/opt/vulkan \
+        -DCMAKE_PREFIX_PATH=/opt/vulkan \
+        -DBUILD_TESTS=OFF \
+        -DBUILD_WSI_XCB_SUPPORT=OFF \
+        -DBUILD_WSI_XLIB_SUPPORT=OFF \
+        -DBUILD_WSI_XLIB_XRANDR_SUPPORT=OFF \
+        -DBUILD_WSI_WAYLAND_SUPPORT=OFF \
+   && cmake --build /tmp/${repo}/build -j"${JOBS:-$(nproc)}" \
+   && cmake --install /tmp/${repo}/build \
+   && rm -rf /tmp/${repo} || exit 1; \
+    done
+
+# ANARI SDK (libanari, helium, and the code-gen scripts barney uses
+# for its device queries)
+RUN git init -q /tmp/anari \
+ && git -C /tmp/anari fetch --depth 1 \
+      https://github.com/KhronosGroup/ANARI-SDK.git ${ANARI_VERSION} \
+ && git -C /tmp/anari checkout -q FETCH_HEAD \
+ && cmake -S /tmp/anari -B /tmp/anari/build \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_INSTALL_PREFIX=/opt/anari \
+      -DBUILD_SHARED_LIBS=ON \
+      -DBUILD_HELIDE_DEVICE=OFF \
+      -DBUILD_REMOTE_DEVICE=OFF \
+      -DBUILD_EXAMPLES=OFF \
+      -DBUILD_TESTING=OFF \
+      -DBUILD_VIEWER=OFF \
+      -DBUILD_CTS=OFF \
+      -DINSTALL_CODE_GEN_SCRIPTS=ON \
+      -DPython3_EXECUTABLE=/opt/python/cp312-cp312/bin/python \
+ && cmake --build /tmp/anari/build -j"${JOBS:-$(nproc)}" \
+ && cmake --install /tmp/anari/build \
+ && rm -rf /tmp/anari
+
+ENV CMAKE_PREFIX_PATH=/opt/anari:/opt/vulkan
+ENV LD_LIBRARY_PATH=/opt/anari/lib64:/opt/anari/lib:/opt/vulkan/lib64:/opt/vulkan/lib:${LD_LIBRARY_PATH}

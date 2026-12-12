@@ -5,12 +5,12 @@ import random
 import time
 from matplotlib.animation import FuncAnimation
 
-if anari.has_cuda_capable_gpu():
-   print('@pynari: detected cuda-capable GPU; using higher res and sample count')
+if anari.has_gpu():
+   print('@pynari: detected a GPU; using higher res and sample count')
    fb_size = (1600,800)
    num_paths_per_pixel = 8
 else:
-   print('@pynari: no CUDA-capable GPU detected, reducing sample count')
+   print('@pynari: no GPU detected, reducing sample count')
    fb_size = (800,400)
    num_paths_per_pixel = 2
 

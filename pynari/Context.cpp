@@ -91,6 +91,32 @@ namespace pynari {
     return false;
   }
 
+  bool has_gpu()
+  {
+#if PYNARI_EMBED_BARNEY
+    struct Backend {
+      std::string name;
+      int (*physicalDeviceCount)();
+    };
+#define PYNARI_BARNEY_BACKEND_ENTRY(backend)                                   \
+  {#backend, barney_##backend::bnPhysicalDeviceCount},
+    const Backend backends[] = {
+        PYNARI_FOR_EACH_EMBEDDED_BARNEY_BACKEND(PYNARI_BARNEY_BACKEND_ENTRY)};
+#undef PYNARI_BARNEY_BACKEND_ENTRY
+    for (const Backend &backend : backends) {
+      if (backend.name == "cpu")
+        continue;
+      try {
+        if (backend.physicalDeviceCount() > 0)
+          return true;
+      } catch (const std::exception &) {
+        // (eg, no driver for this backend)
+      }
+    }
+#endif
+    return has_cuda_capable_gpu();
+  }
+
   bool readDebugEnvVar()
   {
     char *flag = getenv("PYNARI_DBG");
