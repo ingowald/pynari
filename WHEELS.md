@@ -18,17 +18,18 @@ By default, the 1.5.1 wheels embed these versions of barney:
 
 New since 1.4.2: the embedded embree (cpu backend) is built with AVX and
 AVX2 kernels in addition to SSE4.2; embree picks the best one at runtime.
-Also new is the `pynari-vulkan` package, which embeds barney-vkn.
+Also new is the `pynari-vulkan` package, which embeds barney-vkn. And
+`pynari` now falls back to the cpu backend, with a warning, if there is a
+GPU but OptiX cannot be used (eg, in WSL, or with too old a driver).
 (1.4.3 and 1.5.0 were tagged, but never released; 1.5.1 takes their
 place. `v1.5.0` does not have `pynari-vulkan`, so don't build from it.)
 
 Status: windows and linux wheels both get built on the windows machine,
 the linux ones in docker. 1.5.1 linux wheels have so far neither been
 built nor uploaded. A trial build of the same AVX2 change (linux, CUDA
-13.3, still labelled 1.4.2) worked, but must not be uploaded. The AVX2
-change has not been tried with MSVC yet. `pynari-vulkan` has not been
-built on windows at all yet, and neither has the `-Vulkan` option of the
-windows script been run. On linux it was only built outside of docker.
+13.3, still labelled 1.4.2) worked, but must not be uploaded. On windows,
+trial builds of both packages (python 3.12) worked, including the AVX2
+kernels. On linux, `pynari-vulkan` was only built outside of docker.
 
 Before building:
 
@@ -37,8 +38,8 @@ Before building:
   `main`, which is 1.5.1. PyPI does not allow replacing a file once
   it is uploaded.
 - **Sources:** pynari `main`; for `pynari`, barney `iw/kill-multi-rtc`
-  (`8059b67` or later); for `pynari-vulkan`, barney-vkn `main` (`17b117e`
-  or later). Clone both barneys with `--recurse-submodules`. All should
+  (`f050ad2` or later); for `pynari-vulkan`, barney-vkn `main` (`987e7a6`
+  or later). Older ones do not have `bnUnusableReason()`, and fail to link. Clone both barneys with `--recurse-submodules`. All should
   be clean checkouts of pushed commits: the build scripts use whatever
   is on disk, including uncommitted changes.
 - **CUDA 12.8 for linux, too** (see the note on CUDA versions under
@@ -93,8 +94,8 @@ Testing, before uploading:
 - Every `pynari` wheel, without a GPU: install it into a clean environment (for
   linux, a plain `python:3.X-slim` container) together with `matplotlib`
   and `pillow`, run `samples/sample04.py -o out.png`, and look at the
-  image. This has to fall back to the cpu backend. A message about
-  `cudaGetDeviceCount` failing with code 35 is expected, and harmless.
+  image. This has to fall back to the cpu backend, with a warning that
+  the optix backend is not used.
 - At least one `pynari` wheel per platform, with a GPU: run the same sample with
   the environment variable `PYNARI_DBG=1`, and check that it prints
   `created embedded barney device (backend 'optix')`. Without checking

@@ -35,6 +35,7 @@
 #include <dlfcn.h>
 #endif
 #include <algorithm>
+#include <set>
 #ifdef PYNARI_HAVE_CUDA
 #include <cuda_runtime.h>
 #endif
@@ -46,12 +47,14 @@
 #include <anari/backend/LibraryImpl.h>
 /* entry points of the statically linked barney devices: each backend
    provides an extern-C device factory, and (in its own backend
-   namespace) the barney API's physical device count */
+   namespace) the barney API's physical device count and usability
+   check */
 #define PYNARI_DECLARE_BARNEY_BACKEND(backend)                                 \
   extern "C" void *createDevice_barney_##backend(ANARILibrary, const char *);  \
   namespace barney_##backend                                                   \
   {                                                                            \
     int bnPhysicalDeviceCount();                                               \
+    const char *bnUnusableReason();                                            \
   }
 PYNARI_FOR_EACH_EMBEDDED_BARNEY_BACKEND(PYNARI_DECLARE_BARNEY_BACKEND)
 #undef PYNARI_DECLARE_BARNEY_BACKEND
@@ -182,25 +185,41 @@ namespace pynari {
       const char *name;
       void *(*createDevice)(ANARILibrary, const char *);
       int (*physicalDeviceCount)();
+      const char *(*unusableReason)();
     };
 #define PYNARI_BARNEY_BACKEND_ENTRY(backend)                                   \
   {#backend, createDevice_barney_##backend,                                    \
-   barney_##backend::bnPhysicalDeviceCount},
+   barney_##backend::bnPhysicalDeviceCount,                                    \
+   barney_##backend::bnUnusableReason},
     const Backend backends[] = {
         PYNARI_FOR_EACH_EMBEDDED_BARNEY_BACKEND(PYNARI_BARNEY_BACKEND_ENTRY)};
 #undef PYNARI_BARNEY_BACKEND_ENTRY
+    // always tell users when a backend gets skipped, as the next one
+    // may be a lot slower - but only once, not for every device
+    static std::set<std::string> alreadyWarned;
+    auto skip = [](const Backend &backend, const std::string &reason) {
+      if (alreadyWarned.insert(backend.name).second)
+        std::cerr << "#pynari: WARNING: not using barney's '" << backend.name
+                  << "' backend: " << reason << std::endl;
+    };
     for (const Backend &backend : backends) {
       try {
+        // has to come first: where this reports a problem, using the
+        // backend may terminate the process
+        if (const char *reason = backend.unusableReason()) {
+          skip(backend, reason);
+          continue;
+        }
         if (backend.physicalDeviceCount() < 1) {
-          if (logging_enabled())
-            std::cout << "#pynari: embedded barney backend '" << backend.name
-                      << "' found no usable devices; skipping" << std::endl;
+          skip(backend, "found no usable devices");
           continue;
         }
         void *device =
             backend.createDevice(embeddedBarneyLibrary(), subtype.c_str());
-        if (!device)
+        if (!device) {
+          skip(backend, "could not create a device");
           continue;
+        }
         if (logging_enabled())
           std::cout << OWL_TERMINAL_LIGHT_GREEN
                     << "#pynari: created embedded barney device (backend '"
@@ -208,9 +227,7 @@ namespace pynari {
                     << std::endl;
         return (anari::Device)device;
       } catch (const std::exception &e) {
-        if (logging_enabled())
-          std::cout << "#pynari: embedded barney backend '" << backend.name
-                    << "' could not create a device: " << e.what() << std::endl;
+        skip(backend, e.what());
       }
     }
     throw std::runtime_error("#pynari: none of the embedded barney backends "
