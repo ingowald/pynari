@@ -11,6 +11,10 @@ functionality, with just minor changes to make the API more "pythonic"
 (eg, functions that operate on actual objects are python *methods* on
 those objects), as well as a bit more concise and readable.
 
+There are two pip packages, `pynari` and `pynari-vulkan`. They are the
+same except for the renderer that is built into them; see [Installing and
+Running](#installing-and-running) for which one to use.
+
 For a more complete example see, e.g.,
 https://github.com/ingowald/pynari/blob/main/samples/sample01.py, but in
 short, the syntax is about like this:
@@ -138,9 +142,10 @@ library to be loaded for creating this device.
 - if the `ANARI_LIBRARY` environment variable is set, pynari loads that
   library, and creates its default device;
 
-- otherwise, if pynari was built with an embedded `barney` device (see
-  `PYNARI_EMBED_BARNEY`, below), it uses that one: on the GPU if there
-  is a suitable one, else on the CPU;
+- otherwise, if pynari was built with an embedded `barney` device (as
+  both pip packages are; see also `PYNARI_EMBED_BARNEY`, below), it uses
+  that one. `pynari` renders on the GPU if there is a suitable one, else
+  on the CPU; `pynari-vulkan` always requires a suitable GPU;
 
 - otherwise, it falls back to the ANARI SDK's own handling of the
   `default` library.
@@ -171,11 +176,35 @@ unmapping, either. At the moment `get()` only supports
 
 # Installing and Running
 
-The easiest way to install pynari is through pip:
+The easiest way to install pynari is through pip. There are two packages,
+which only differ in the renderer that is built into them:
+
+| Package | Built-in renderer (as of 1.5.0) | Runs on |
+|---------|---------------------------------|---------|
+| [`pynari`](https://pypi.org/project/pynari/) | [barney](https://github.com/NVIDIA/barney) 1.5.0, with its OptiX and CPU backends | NVIDIA GPUs; CPU if there is none |
+| `pynari-vulkan` (new in 1.5.0) | [barney-vkn](https://github.com/vulkanite/barney-vkn) 1.5.0, a community port of barney to Vulkan | GPUs of any vendor whose Vulkan driver supports hardware ray tracing; no CPU fallback |
+
+On NVIDIA GPUs, or without a GPU, use `pynari`:
 
 ```
 pip install pynari
 ```
+
+On other GPUs, use `pynari-vulkan`:
+
+```
+pip install pynari-vulkan
+```
+
+Both get imported as `pynari`, so the same scripts work with either. They
+also install the same files, so **only install one of the two**; to
+switch, first run `pip uninstall pynari pynari-vulkan`. For requirements
+and limitations of the Vulkan version, see
+[README-vulkan.md](https://github.com/ingowald/pynari/blob/main/README-vulkan.md).
+
+The built-in renderer is only the default: with either package, you can
+use any other installed ANARI device through `anari.newDevice('libName')`
+or the `ANARI_LIBRARY` environment variable.
 
 To run the samples you will also need `matplotlib` and `pillow`:
 
@@ -197,6 +226,10 @@ python3 samples/sample01.py -o out.jpg   # saves to a file
 - To *embed* the `barney` device into pynari, rather than loading an
   ANARI device library at runtime: configure with
   `-DPYNARI_EMBED_BARNEY=ON -DPYNARI_BARNEY_SOURCE_DIR=<barney-dir>`.
+  For the Vulkan version, use a checkout of `barney-vkn` for
+  `<barney-dir>`, and add `-DPYNARI_EMBED_BARNEY_BACKENDS=vulkan
+  -DPYNARI_ENABLE_CUDA=OFF`. This also requires CMake 4.0, the Vulkan
+  headers and loader, and the `slangc` compiler.
 
 - To *install*: once built with cmake, do a `make install`. If you
   can't install system-wide, make sure your `PYTHONPATH` environment

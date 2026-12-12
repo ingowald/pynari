@@ -1,8 +1,15 @@
 # What the PyPI wheels were built from
 
-For each `pynari` release on PyPI, this file records the exact sources
-and tools its wheels were built with. When uploading new wheels, please
-add them here.
+For each `pynari` and `pynari-vulkan` release on PyPI, this file records
+the exact sources and tools its wheels were built with. When uploading
+new wheels, please add them here.
+
+By default, the 1.5.0 wheels embed these versions of barney:
+
+| Package         | Embedded renderer | Sources | Backends |
+|-----------------|-------------------|---------|----------|
+| `pynari`        | barney 1.5.0      | https://github.com/ingowald/barney, branch `iw/kill-multi-rtc` | `optix;cpu` |
+| `pynari-vulkan` | barney-vkn 1.5.0  | https://github.com/vulkanite/barney-vkn, branch `main` | `vulkan` |
 
 ## Building 1.5.0: what to do
 
@@ -43,6 +50,10 @@ Building:
   windows wheels do, set
   `PYTHONS="cp39-cp39 cp310-cp310 cp311-cp311 cp312-cp312 cp313-cp313 cp314-cp314"`
   (3.9 and 3.10 are untested on linux).
+- Linux, `pynari-vulkan`:
+  `docker/wheels/build-linux-wheels.sh --vulkan <barney-vkn-dir>`. This
+  does not need CUDA, and uses its own work directory
+  (`build-wheels-vulkan/`). There is no windows script for it yet.
 - Windows: `scripts/build-windows-wheels.ps1 -BarneyDir <dir> -AnariDir <dir>`;
   use `-Pythons` for versions other than 3.11-3.14.
 - Start with an empty work directory (`build-wheels/`) and output
