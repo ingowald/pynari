@@ -4,16 +4,17 @@ For each `pynari` release on PyPI, this file records the exact sources
 and tools its wheels were built with. When uploading new wheels, please
 add them here.
 
-## Building 1.4.3: what to do
+## Building 1.5.0: what to do
 
-(Once the 1.4.3 wheels are released, replace this section with a regular
-"1.4.3" entry, in the same form as the one for 1.4.2 below.)
+(Once the 1.5.0 wheels are released, replace this section with a regular
+"1.5.0" entry, in the same form as the one for 1.4.2 below.)
 
 New since 1.4.2: the embedded embree (cpu backend) is built with AVX and
 AVX2 kernels in addition to SSE4.2; embree picks the best one at runtime.
+(1.4.3 was tagged, but never released; 1.5.0 takes its place.)
 
 Status: windows and linux wheels both get built on the windows machine,
-the linux ones in docker. 1.4.3 linux wheels have so far neither been
+the linux ones in docker. 1.5.0 linux wheels have so far neither been
 built nor uploaded. A trial build of the same AVX2 change (linux, CUDA
 13.3, still labelled 1.4.2) worked, but must not be uploaded. The AVX2
 change has not been tried with MSVC yet.
@@ -22,18 +23,18 @@ Before building:
 
 - **Finish 1.4.2 first.** Anything still to be built or uploaded as
   1.4.2 has to be built from pynari `52f769e`, not from the head of
-  `iw/wheels`, which is 1.4.3. PyPI does not allow replacing a file once
+  `main`, which is 1.5.0. PyPI does not allow replacing a file once
   it is uploaded.
-- **Sources:** pynari `iw/wheels` (`c2a4d12` or later), and barney
+- **Sources:** pynari `v1.5.0`, and barney
   `iw/kill-multi-rtc` (`8059b67` or later), with submodules. Both should
   be clean checkouts of pushed commits: the build scripts use whatever
   is on disk, including uncommitted changes.
 - **CUDA 12.8 for linux, too** (see the note on CUDA versions under
-  1.4.2). `docker/wheels/Dockerfile` as of `c2a4d12` still says
-  `CUDA_VERSION=13-3`; change it to `12-8` if that has not happened yet.
-- **Tag:** `v1.4.3` points to `c2a4d12`, i.e., to before the CUDA 12.8
-  change. The tag should end up on the commit the wheels are built from;
-  check with Ingo before moving it (or use 1.4.4 instead).
+  1.4.2). `docker/wheels/Dockerfile` in `v1.5.0` already says
+  `CUDA_VERSION=12-8`.
+- **Tag:** the wheels should be built from the commit that `v1.5.0`
+  points to. If that turns out to need changes, check with Ingo before
+  moving the tag (or use 1.5.1 instead).
 
 Building:
 
