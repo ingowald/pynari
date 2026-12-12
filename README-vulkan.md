@@ -6,7 +6,7 @@ rendering. This package is the same as
 [`pynari`](https://pypi.org/project/pynari/), except for the renderer
 that is built into it:
 
-| Package         | Built-in renderer (as of 1.5.0) | Runs on |
+| Package         | Built-in renderer (as of 1.5.1) | Runs on |
 |-----------------|---------------------------------|---------|
 | `pynari`        | [barney](https://github.com/NVIDIA/barney) 1.5.0 | NVIDIA GPUs (OptiX); CPU if there is none |
 | `pynari-vulkan` | [barney-vkn](https://github.com/vulkanite/barney-vkn) 1.5.0, a community port of barney to Vulkan | GPUs of any vendor whose Vulkan driver supports hardware ray tracing |

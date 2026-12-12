@@ -4,83 +4,107 @@ For each `pynari` and `pynari-vulkan` release on PyPI, this file records
 the exact sources and tools its wheels were built with. When uploading
 new wheels, please add them here.
 
-By default, the 1.5.0 wheels embed these versions of barney:
+By default, the 1.5.1 wheels embed these versions of barney:
 
 | Package         | Embedded renderer | Sources | Backends |
 |-----------------|-------------------|---------|----------|
 | `pynari`        | barney 1.5.0      | https://github.com/ingowald/barney, branch `iw/kill-multi-rtc` | `optix;cpu` |
 | `pynari-vulkan` | barney-vkn 1.5.0  | https://github.com/vulkanite/barney-vkn, branch `main` | `vulkan` |
 
-## Building 1.5.0: what to do
+## Building 1.5.1: what to do
 
-(Once the 1.5.0 wheels are released, replace this section with a regular
-"1.5.0" entry, in the same form as the one for 1.4.2 below.)
+(Once the 1.5.1 wheels are released, replace this section with a regular
+"1.5.1" entry, in the same form as the one for 1.4.2 below.)
 
 New since 1.4.2: the embedded embree (cpu backend) is built with AVX and
 AVX2 kernels in addition to SSE4.2; embree picks the best one at runtime.
-(1.4.3 was tagged, but never released; 1.5.0 takes its place.)
+Also new is the `pynari-vulkan` package, which embeds barney-vkn.
+(1.4.3 and 1.5.0 were tagged, but never released; 1.5.1 takes their
+place. `v1.5.0` does not have `pynari-vulkan`, so don't build from it.)
 
 Status: windows and linux wheels both get built on the windows machine,
-the linux ones in docker. 1.5.0 linux wheels have so far neither been
+the linux ones in docker. 1.5.1 linux wheels have so far neither been
 built nor uploaded. A trial build of the same AVX2 change (linux, CUDA
 13.3, still labelled 1.4.2) worked, but must not be uploaded. The AVX2
-change has not been tried with MSVC yet.
+change has not been tried with MSVC yet. `pynari-vulkan` has not been
+built on windows at all yet, and neither has the `-Vulkan` option of the
+windows script been run. On linux it was only built outside of docker.
 
 Before building:
 
 - **Finish 1.4.2 first.** Anything still to be built or uploaded as
   1.4.2 has to be built from pynari `52f769e`, not from the head of
-  `main`, which is 1.5.0. PyPI does not allow replacing a file once
+  `main`, which is 1.5.1. PyPI does not allow replacing a file once
   it is uploaded.
-- **Sources:** pynari `v1.5.0`, and barney
-  `iw/kill-multi-rtc` (`8059b67` or later), with submodules. Both should
+- **Sources:** pynari `main`; for `pynari`, barney `iw/kill-multi-rtc`
+  (`8059b67` or later); for `pynari-vulkan`, barney-vkn `main` (`17b117e`
+  or later). Clone both barneys with `--recurse-submodules`. All should
   be clean checkouts of pushed commits: the build scripts use whatever
   is on disk, including uncommitted changes.
 - **CUDA 12.8 for linux, too** (see the note on CUDA versions under
-  1.4.2). `docker/wheels/Dockerfile` in `v1.5.0` already says
+  1.4.2). `docker/wheels/Dockerfile` already says
   `CUDA_VERSION=12-8`.
-- **Tag:** the wheels should be built from the commit that `v1.5.0`
-  points to. If that turns out to need changes, check with Ingo before
-  moving the tag (or use 1.5.1 instead).
+- **Tag:** there is no `v1.5.1` tag yet, so that problems found while
+  building can still be fixed. Once the wheels work, check with Ingo, tag
+  the commit they were built from, and use that same commit for all
+  wheels of both packages.
+- **ANARI SDK for windows:** build and install ANARI-SDK commit
+  `e0e371d1198dc5e00b704a6556cf9ade34c72bf6` (the one the linux wheels
+  use), with the same cmake options as in `docker/wheels/Dockerfile`; in
+  particular, `INSTALL_CODE_GEN_SCRIPTS=ON` and `BUILD_SHARED_LIBS=ON`.
+  The linux builds do this by themselves.
+- **For `pynari-vulkan` on windows:** install the Vulkan SDK (1.4.341 is
+  what the linux wheels use), and slang 2026.1.1, which is what
+  barney-vkn's device code was developed with
+  (https://github.com/shader-slang/slang/releases). Put that slangc on
+  PATH before the Vulkan SDK's own, which may be another version; the
+  script prints which one it uses. CUDA is not needed.
 
 Building:
 
 - Linux: `docker/wheels/build-linux-wheels.sh <barney-dir>`. This builds
-  python 3.11-3.14 by default; to also cover 3.9 and 3.10, as the 1.4.2
-  windows wheels do, set
-  `PYTHONS="cp39-cp39 cp310-cp310 cp311-cp311 cp312-cp312 cp313-cp313 cp314-cp314"`
-  (3.9 and 3.10 are untested on linux).
+  python 3.9-3.14 by default; set, e.g., `PYTHONS="cp312-cp312"` for
+  fewer (3.9 and 3.10 are untested on linux).
 - Linux, `pynari-vulkan`:
   `docker/wheels/build-linux-wheels.sh --vulkan <barney-vkn-dir>`. This
   does not need CUDA, and uses its own work directory
-  (`build-wheels-vulkan/`). There is no windows script for it yet.
+  (`build-wheels-vulkan/`).
 - Windows: `scripts/build-windows-wheels.ps1 -BarneyDir <dir> -AnariDir <dir>`;
-  use `-Pythons` for versions other than 3.11-3.14.
-- Start with an empty work directory (`build-wheels/`) and output
-  directory (`wheelhouse/`). Both are kept across runs: on linux, the
-  repair step processes every wheel in `build-wheels/raw`, including
-  ones left over from 1.4.2, and build directories configured with
-  another CUDA version should not be reused. Save any 1.4.2 wheels that
-  still have to be uploaded first.
+  this also builds 3.9-3.14. Try a single version first (`-Pythons "3.12"`).
+- Windows, `pynari-vulkan`:
+  `scripts/build-windows-wheels.ps1 -Vulkan -BarneyDir <barney-vkn-dir> -AnariDir <dir>`.
+  This uses `build-wheels-vulkan/`, too.
+- Start with empty work directories (`build-wheels/`) and output
+  directory (`wheelhouse/`). Both are kept across runs, and build
+  directories configured with another CUDA version should not be reused.
+  Save any 1.4.2 wheels that still have to be uploaded first.
 - `PYNARI_EMBREE_AVX2` (default ON) controls the AVX2 kernels. It turns
   on `EMBREE_ISA_AVX` as well, and has to: with only `EMBREE_ISA_AVX2`,
   the linux module builds, but fails to import with undefined
-  `embree::CurveNi<8>` symbols.
+  `embree::CurveNi<8>` symbols. Should the AVX2 kernels not build with
+  MSVC, `$env:CMAKE_ARGS = "-DPYNARI_EMBREE_AVX2=OFF"` before running the
+  windows script turns them off; use an empty work directory then, and
+  note it here.
 - The linux trial wheels were about 19.5 MB each (12.4 MB without AVX2).
 
 Testing, before uploading:
 
-- Every wheel, without a GPU: install it into a clean environment (for
+- Never install `pynari` and `pynari-vulkan` into the same environment.
+- Every `pynari` wheel, without a GPU: install it into a clean environment (for
   linux, a plain `python:3.X-slim` container) together with `matplotlib`
   and `pillow`, run `samples/sample04.py -o out.png`, and look at the
   image. This has to fall back to the cpu backend. A message about
   `cudaGetDeviceCount` failing with code 35 is expected, and harmless.
-- At least one wheel per platform, with a GPU: run the same sample with
+- At least one `pynari` wheel per platform, with a GPU: run the same sample with
   the environment variable `PYNARI_DBG=1`, and check that it prints
   `created embedded barney device (backend 'optix')`. Without checking
   this, a wheel that cannot use OptiX just falls back to the cpu
   backend, and looks like it works.
-- Make sure `ANARI_LIBRARY` is not set in either test; if it is, pynari
+- Every `pynari-vulkan` wheel: the same, but on a machine with a GPU that
+  supports hardware ray tracing, as there is no cpu fallback. This has to
+  print `created embedded barney device (backend 'vulkan')`. Also check
+  that the wheel does not contain `vulkan-1.dll` (or `libvulkan.so`).
+- Make sure `ANARI_LIBRARY` is not set in any of these tests; if it is, pynari
   loads that library instead of the embedded barney.
 
 After uploading: record commits, toolchain, and SHA-256 sums here.
