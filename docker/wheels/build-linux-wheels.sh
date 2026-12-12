@@ -4,9 +4,10 @@
 #   docker/wheels/build-linux-wheels.sh <barney-source-dir> [output-dir]
 #
 # output-dir defaults to ./wheelhouse. Optional env vars:
-#   PYTHONS    - python tags to build for (default: cp311 .. cp314)
+#   PYTHONS    - python tags to build for (default: cp39 .. cp314)
 #   BACKENDS   - barney backends to embed (default: "optix;cpu")
 #   CUDA_ARCHS - CUDA architectures (default: all-major)
+#   JOBS       - parallel compile jobs (default: all cores)
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
@@ -22,12 +23,13 @@ work=${WORK_DIR:-${pynari}/build-wheels}
 mkdir -p "${work}"
 
 image=pynari-wheel-builder
-docker build -t ${image} "${here}"
+docker build --build-arg JOBS="${JOBS:-}" -t ${image} "${here}"
 
 docker run --rm \
   --user "$(id -u):$(id -g)" \
   -e HOME=/work \
   -e PYTHONS -e BACKENDS -e CUDA_ARCHS \
+  ${JOBS:+-e CMAKE_BUILD_PARALLEL_LEVEL="${JOBS}"} \
   -v "${pynari}:/src/pynari:ro" \
   -v "${barney}:/src/barney:ro" \
   -v "${work}:/work" \

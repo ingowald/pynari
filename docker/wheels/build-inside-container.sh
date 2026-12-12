@@ -4,7 +4,7 @@
 # and repairs it into a manylinux wheel.
 set -euo pipefail
 
-PYTHONS=${PYTHONS:-"cp311-cp311 cp312-cp312 cp313-cp313 cp314-cp314"}
+PYTHONS=${PYTHONS:-"cp39-cp39 cp310-cp310 cp311-cp311 cp312-cp312 cp313-cp313 cp314-cp314"}
 BACKENDS=${BACKENDS:-"optix;cpu"}
 CUDA_ARCHS=${CUDA_ARCHS:-"all-major"}
 
