@@ -6,7 +6,8 @@ import numpy as np
 #from pynari import *
 import pynari as anari
 import random
-import sys, getopt,PIL
+import sys, getopt
+import PIL.Image
 import math
 
 fb_size = (1024,1024)
@@ -145,6 +146,8 @@ def make_curves_material():
     mat.setParameter('ior',anari.FLOAT32,1.)
     mat.setParameter('metallic',anari.FLOAT32,0.)
     mat.setParameter('opacity',anari.FLOAT32,0.1)
+    # (default is 'opaque', which ignores opacity)
+    mat.setParameter('alphaMode',anari.STRING,'blend')
     mat.commitParameters()
     return mat
     
@@ -263,10 +266,10 @@ out_file_name = ''
 args = sys.argv[1:]
 opts, args = getopt.getopt(args,"ho:",["help","output="])
 for opt,arg in opts:
-    if opt == '-h':
-        printf('sample07.py [-o outfile.jpg]')
+    if opt in ('-h','--help'):
+        print('sample07.py [-o outfile.jpg]')
         sys.exit(0)
-    elif opt == '-o':
+    elif opt in ('-o','--output'):
         out_file_name = arg
 
 if out_file_name == '':

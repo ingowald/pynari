@@ -3,7 +3,8 @@ import numpy as np
 #from pynari import *
 import pynari as anari
 import random
-import sys, getopt,PIL
+import sys, getopt
+import PIL.Image
 
 fb_size = (1600,800)
 look_from = (-3.,2.,-2.)
@@ -103,10 +104,10 @@ out_file_name = ''
 args = sys.argv[1:]
 opts, args = getopt.getopt(args,"hmo:",["magnetic","help","output="])
 for opt,arg in opts:
-    if opt == '-h':
-        printf('sample03.py [-o outfile.jpg]')
+    if opt in ('-h','--help'):
+        print('sample03-isosurface.py [-o outfile.jpg]')
         sys.exit(0)
-    elif opt == "-m":
+    elif opt in ("-m","--magnetic"):
         volume_dims = (512,512,512)
         cell_values = np.fromfile('magnetic-512-volume.raw', dtype=np.float32)
         cell_values = np.array(cell_values).reshape(volume_dims)
@@ -114,7 +115,7 @@ for opt,arg in opts:
         look_at = (0., 0., 0.)
         look_up = (0.,0.,1.)
         fovy = 60
-    elif opt == '-o':
+    elif opt in ('-o','--output'):
         out_file_name = arg
 
 
@@ -167,6 +168,8 @@ mat.setParameter('metallic',anari.FLOAT32,.1)
 mat.setParameter('specular',anari.FLOAT32,0.)
 mat.setParameter('roughness',anari.FLOAT32,.35)
 mat.setParameter('opacity',anari.FLOAT32,.85)
+# (default is 'opaque', which ignores opacity)
+mat.setParameter('alphaMode',anari.STRING,'blend')
 mat.commitParameters()
 
 mat2 = device.newMaterial('physicallyBased')
@@ -176,6 +179,7 @@ mat2.setParameter('metallic',anari.FLOAT32,.1)
 mat2.setParameter('specular',anari.FLOAT32,0.)
 mat2.setParameter('roughness',anari.FLOAT32,.35)
 mat2.setParameter('opacity',anari.FLOAT32,.85)
+mat2.setParameter('alphaMode',anari.STRING,'blend')
 mat2.commitParameters()
 
 surf = device.newSurface()

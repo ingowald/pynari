@@ -31,8 +31,8 @@ class AnariSceneBase:
         #return anari.newDevice('barney')
         #return anari.newDevice('helide')
         import os
-        value = os.getenv("ANARI_LIBRARY")  # returns None if not set
-        return anari.newDevice(value) 
+        value = os.getenv("ANARI_LIBRARY", "default")
+        return anari.newDevice(value)
 
     def create_world(self, device):
         """Create and return an ANARI device. Must be implemented by subclass."""

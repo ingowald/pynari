@@ -2,7 +2,8 @@ import numpy as np
 #from pynari import *
 import pynari as anari
 import random
-import sys, getopt, PIL
+import sys, getopt
+import PIL.Image
 
 from PIL import Image
 
@@ -134,11 +135,11 @@ cell_data = np.array([
 args = sys.argv[1:]
 opts, args = getopt.getopt(args,"ho:",["help","output="])
 for opt,arg in opts:
-    if opt == '-h':
-        printf('unstructured-vertexCentric-uint32.py [-o outfile.jpg]')
-        printf("# should render an image of some data-per-vertex unstructured cells")
+    if opt in ('-h','--help'):
+        print('unstructured-cellCentric.py [-o outfile.jpg]')
+        print("# should render an image of some data-per-cell unstructured cells")
         sys.exit(0)
-    elif opt == '-o':
+    elif opt in ('-o','--output'):
         out_file_name = arg
 
 spatial_field = device.newSpatialField('unstructured')

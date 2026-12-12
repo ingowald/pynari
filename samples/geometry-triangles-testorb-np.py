@@ -1,9 +1,8 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import sys, getopt
-import PIL
+import PIL.Image
 import pynari as anari
-import sys
 import os
 
 executable_path = os.path.abspath(__file__)
@@ -42,10 +41,8 @@ def createMesh(file_name, material):
     full_file_name = executable_directory+"/"+file_name
     mesh_data = np.load(full_file_name)
     vertex = mesh_data['vertex']
-    uv = mesh_data['uv']
     normal = mesh_data['normal']
     geom = device.newGeometry('triangle')
-    print("vertices :"+str(vertex))
     geom.setParameterArray1D('vertex.position',anari.float3,vertex)
     geom.setParameterArray1D('vertex.normal',anari.float3,normal)
     geom.commitParameters()
@@ -137,10 +134,10 @@ out_file_name = 'testOrb.png'
 args = sys.argv[1:]
 opts, args = getopt.getopt(args,"ho:",["help","output="])
 for opt,arg in opts:
-    if opt == '-h':
-        printf('sample01.py [-o outfile.jpg]')
+    if opt in ('-h','--help'):
+        print('geometry-triangles-testorb-np.py [-o outfile.jpg]')
         sys.exit(0)
-    elif opt == '-o':
+    elif opt in ('-o','--output'):
         out_file_name = arg
 
 if out_file_name == '':

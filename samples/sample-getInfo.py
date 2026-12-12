@@ -1,13 +1,13 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import sys, getopt
-import PIL
+import PIL.Image
 
 #from pynari import *
 import pynari as anari
 
 print('@pynari: -------------------------------------------------------')
-print('@pynari: running getInfo.py sample" ')
+print('@pynari: running sample-getInfo ')
 print('@pynari: -------------------------------------------------------')
 device = anari.newDevice('default')
 

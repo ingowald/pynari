@@ -26,13 +26,13 @@ out_file_name = ''
 args = sys.argv[1:]
 opts, args = getopt.getopt(args,"ho:f",["help","output=","float4"])
 for opt,arg in opts:
-    if opt == '-h':
+    if opt in ('-h','--help'):
         print('mpirun -n <numRanks> sample06.py [-o outfile.jpg]')
         print('note: make sure to use a ANARI_LIBRARY that supports data parallel rendering')
         sys.exit(0)
-    elif opt == '-f':
+    elif opt in ('-f','--float4'):
         use_floatFB = True
-    elif opt == '-o':
+    elif opt in ('-o','--output'):
         out_file_name = arg
 
 random.seed(80577)

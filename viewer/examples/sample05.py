@@ -59,7 +59,6 @@ class AnariScene(AnariSceneBase):
             radius = .9 / grid_size
             for a in range(grid_size):
                 for b in range(grid_size):
-                    choose_mat = random.random();
                     center = ((a + .5 - grid_size/2) / (grid_size/2),
                             (b + .5 - grid_size/2) / (grid_size/2),
                             0.)

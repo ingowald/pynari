@@ -9,7 +9,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import sys, getopt
-import PIL
+import PIL.Image
 
 #from pynari import *
 import pynari as anari
@@ -172,10 +172,10 @@ out_file_name = ''
 args = sys.argv[1:]
 opts, args = getopt.getopt(args,"ho:",["help","output="])
 for opt,arg in opts:
-    if opt == '-h':
-        printf('sample01.py [-o outfile.jpg]')
+    if opt in ('-h','--help'):
+        print('sample01_with_texture.py [-o outfile.jpg]')
         sys.exit(0)
-    elif opt == '-o':
+    elif opt in ('-o','--output'):
         out_file_name = arg
 
 if out_file_name == '':
@@ -184,6 +184,7 @@ if out_file_name == '':
     plt.show()
 else:
     im = PIL.Image.fromarray(pixels)
+    im = im.transpose(PIL.Image.FLIP_TOP_BOTTOM)
     print(f'@pynari: done. saving to {out_file_name}')
     im.convert('RGB').save(out_file_name)
 

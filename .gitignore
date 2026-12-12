@@ -36,6 +36,9 @@ Session.vim
 !*png/*.pdf
 *.png
 *.jpg
+# (pictures used in README.md)
+!/samples/sample0[1-7].jpg
+!/samples/sample03-magnetic.jpg
 .vs/
 __pycache__
 /bunny_cloud.vdb

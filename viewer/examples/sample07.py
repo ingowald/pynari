@@ -156,6 +156,8 @@ class AnariScene(AnariSceneBase):
             mat.setParameter('ior',anari.FLOAT32,1.)
             mat.setParameter('metallic',anari.FLOAT32,0.)
             mat.setParameter('opacity',anari.FLOAT32,0.1)
+            # (default is 'opaque', which ignores opacity)
+            mat.setParameter('alphaMode',anari.STRING,'blend')
             mat.commitParameters()
             return mat
             

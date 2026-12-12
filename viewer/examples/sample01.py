@@ -66,6 +66,8 @@ class AnariScene(AnariSceneBase):
         mesh.commitParameters()
 
         material = device.newMaterial('matte')
+        # use the geometry's 'vertex.color'
+        material.setParameter('color', anari.STRING, 'color')
         material.commitParameters()
 
         surface = device.newSurface()

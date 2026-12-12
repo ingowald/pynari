@@ -52,6 +52,8 @@ def make_dielectric(ior):
     mat = device.newMaterial('physicallyBased')
     mat.setParameter('baseColor',anari.float3,(1.,1.,1.))
     mat.setParameter('transmission',anari.FLOAT32,1.)
+    # (roughness defaults to 1, which would be frosted glass)
+    mat.setParameter('roughness',anari.FLOAT32,0.)
     mat.setParameter('specular',anari.FLOAT32,0.)
     mat.setParameter('metallic',anari.FLOAT32,0.)
     mat.setParameter('ior',anari.FLOAT32,ior)

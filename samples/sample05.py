@@ -3,7 +3,8 @@ import numpy as np
 #from pynari import *
 import pynari as anari
 import random
-import sys, getopt,PIL
+import sys, getopt
+import PIL.Image
 
 fb_size = (2048, 2048)
 look_from = (.3, .6, -4.)
@@ -42,7 +43,6 @@ def create_spheres():
     radius = .9 / grid_size
     for a in range(grid_size):
         for b in range(grid_size):
-            choose_mat = random.random();
             center = ((a + .5 - grid_size/2) / (grid_size/2),
                       (b + .5 - grid_size/2) / (grid_size/2),
                       0.)
@@ -115,10 +115,10 @@ out_file_name = ''
 args = sys.argv[1:]
 opts, args = getopt.getopt(args,"ho:",["help","output="])
 for opt,arg in opts:
-    if opt == '-h':
-        printf('sample02.py [-o outfile.jpg]')
+    if opt in ('-h','--help'):
+        print('sample05.py [-o outfile.jpg]')
         sys.exit(0)
-    elif opt == '-o':
+    elif opt in ('-o','--output'):
         out_file_name = arg
 
 if out_file_name == '':

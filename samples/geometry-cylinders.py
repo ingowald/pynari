@@ -1,4 +1,4 @@
-#!/usr/bin/pyton3
+#!/usr/bin/python3
 
 import pynari as anari
 import random
@@ -6,7 +6,7 @@ import math
 import numpy as np
 import matplotlib.pyplot as plt
 import sys, getopt
-import PIL
+import PIL.Image
 
 print('@pynari: -------------------------------------------------------')
 print('@pynari: running geometry-cylinders sample')
@@ -113,9 +113,12 @@ im = im.transpose(PIL.Image.FLIP_TOP_BOTTOM)
 im = im.convert('RGB')
 out_file_name = 'cylinders.png'
 args = sys.argv[1:]
-opts, args = getopt.getopt(args,"o:",["output="])
+opts, args = getopt.getopt(args,"ho:",["help","output="])
 for opt,arg in opts:
-    if  opt == '-o':
+    if opt in ('-h','--help'):
+        print('geometry-cylinders.py [-o outfile.jpg]')
+        sys.exit(0)
+    elif opt in ('-o','--output'):
         out_file_name = arg
 print(f'@pynari: done. saving to {out_file_name}')
 im.save(out_file_name)
