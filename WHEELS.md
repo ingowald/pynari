@@ -24,12 +24,13 @@ GPU but OptiX cannot be used (eg, in WSL, or with too old a driver).
 (1.4.3 and 1.5.0 were tagged, but never released; 1.5.1 takes their
 place. `v1.5.0` does not have `pynari-vulkan`, so don't build from it.)
 
-Status: windows and linux wheels both get built on the windows machine,
-the linux ones in docker. 1.5.1 linux wheels have so far neither been
-built nor uploaded. A trial build of the same AVX2 change (linux, CUDA
-13.3, still labelled 1.4.2) worked, but must not be uploaded. On windows,
-trial builds of both packages (python 3.12) worked, including the AVX2
-kernels. On linux, `pynari-vulkan` was only built outside of docker.
+Status: released on PyPI, see the "1.5.1" entry below - except for the
+linux `pynari-vulkan` wheels. Those are built (from the same commits),
+but not uploaded: they still have to be tested on a linux machine with a
+GPU that supports hardware ray tracing. On mesa's software vulkan driver
+(lavapipe; made to look like a GPU) they create a device and compile all
+pipelines, but then fail, either in the "sampler mem not aligned" check
+or with a segfault. Whether that is the driver or the wheel is not known.
 
 Before building:
 
@@ -87,6 +88,9 @@ Building:
   windows script turns them off; use an empty work directory then, and
   note it here.
 - The linux trial wheels were about 19.5 MB each (12.4 MB without AVX2).
+- On linux, `JOBS=5` (or similar) limits the number of parallel compile
+  jobs. With one per core, embree needed more than the 7 GB of memory that
+  WSL had, and the compiler got killed.
 
 Testing, before uploading:
 
@@ -109,6 +113,70 @@ Testing, before uploading:
   loads that library instead of the embedded barney.
 
 After uploading: record commits, toolchain, and SHA-256 sums here.
+
+## 1.5.1
+
+Sources, for all wheels:
+
+| Project    | Branch              | Commit                                     |
+|------------|---------------------|--------------------------------------------|
+| pynari     | `main`              | `49bec03f2c560a5398531196df469ebf9d2ee03e` |
+| barney     | `iw/kill-multi-rtc` | `f050ad2cb8fa2cb78ca75694d57fcfb116bfc588` |
+| barney-vkn | `main`              | `987e7a6af5be68dceb1ba55fc26ef5cb6acdb00b` |
+| ANARI-SDK  | `next_release`      | `e0e371d1198dc5e00b704a6556cf9ade34c72bf6` |
+
+`pynari` embeds barney, with backends `optix;cpu` and AVX2 kernels;
+`pynari-vulkan` embeds barney-vkn, with backend `vulkan`.
+
+### Windows (`win_amd64`)
+
+- `pynari`: CUDA 12.8 (nvcc 12.8.61), `CMAKE_CUDA_ARCHITECTURES=all-major`
+- `pynari-vulkan`: Vulkan SDK 1.4.341.1, slang 2026.1.1
+- Visual Studio 2022 (MSVC 19.44.35230); `anari.dll`: Visual Studio 2026
+  (MSVC toolset 14.52.37025)
+- repaired with delvewheel 1.13.4
+
+Every wheel was tested with `samples/sample04.py` on an RTX 4050:
+`pynari` with both optix and (GPU hidden) cpu backend, `pynari-vulkan`
+with the vulkan backend.
+
+| Wheel | SHA-256 |
+|---|---|
+| `pynari-1.5.1-cp39-cp39-win_amd64.whl` | `a6a1e9b1ab591b4d592a2980d8f880cfef41bffce272a29266a0b6b59f6a6efb` |
+| `pynari-1.5.1-cp310-cp310-win_amd64.whl` | `67d9ced6cc3643ec4c969744bfe8670367434b5965a8f153b3dc2e8cd7403b61` |
+| `pynari-1.5.1-cp311-cp311-win_amd64.whl` | `4b26c2095bf2bfb264913b45e52d9bcf7cb52c96581c8c452888810a77aebbe1` |
+| `pynari-1.5.1-cp312-cp312-win_amd64.whl` | `335b84e92e87aaf13f994f28557e71fc11054b4ca24f59b1a5ef921d22f5430d` |
+| `pynari-1.5.1-cp313-cp313-win_amd64.whl` | `5a3f197175f6275eb30f6175c92d89b5579d96d582be36409d60d39d7ea5d2cb` |
+| `pynari-1.5.1-cp314-cp314-win_amd64.whl` | `1e6fb0382f74c2abed4f320b8ae23e27cda3c44179216988639ce5cc534fa8d0` |
+
+| Wheel | SHA-256 |
+|---|---|
+| `pynari_vulkan-1.5.1-cp39-cp39-win_amd64.whl` | `81e58a25d8c027273dca9b233d28e2b21d10a2ec290aaa575ba52ecdd14a8864` |
+| `pynari_vulkan-1.5.1-cp310-cp310-win_amd64.whl` | `0aa7a2e13c467824423d867ad493ba944d242382060aa7fd7cc8b6586d16ad73` |
+| `pynari_vulkan-1.5.1-cp311-cp311-win_amd64.whl` | `7c4518c8f737c2f7ca61078da007823dc25ea74dc338a3ec8cfe02a7c9d48b31` |
+| `pynari_vulkan-1.5.1-cp312-cp312-win_amd64.whl` | `d00f5f290e029920645de4579340cbbd559fc379752a82ed32ebf7087f82ea2a` |
+| `pynari_vulkan-1.5.1-cp313-cp313-win_amd64.whl` | `0a51e9ea59967140207949d728ef5247182dd9a3798b0c965c1259b439389206` |
+| `pynari_vulkan-1.5.1-cp314-cp314-win_amd64.whl` | `ce1855e8a0edac7c043ef4f833344ee8232da9265978801d253b70511efdd028` |
+
+### Linux (`manylinux_2_28_x86_64`), `pynari` only
+
+- built in docker, with `docker/wheels/Dockerfile`: CUDA 12.8 (nvcc
+  12.8.93), `CMAKE_CUDA_ARCHITECTURES=all-major`, gcc 14.2.1
+- repaired with auditwheel 6.8.2
+
+Every wheel was tested with the cpu backend, in `python:3.X-slim`, and
+the python 3.12 one also in WSL, where OptiX does not work, and it has to
+fall back to the cpu backend. *Not* tested: the optix backend, as there
+was no linux machine with working OptiX.
+
+| Wheel | SHA-256 |
+|---|---|
+| `pynari-1.5.1-cp39-cp39-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `ac02866bc0625044a93db825f8c5aaba44a20f0c83ff6aff8b396aaa62dbeacd` |
+| `pynari-1.5.1-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `0009efd10df3ca6684e3e5d22ec8c7cdb68bf7e3359c7c2025a992c6d9210041` |
+| `pynari-1.5.1-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `b5c2b6b8ad4317adc9f0bb7a6a246ee0802d8174dab169718e54726d140a1898` |
+| `pynari-1.5.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `a87ffd2d069ffe0b832b79ef113101ada205af48971eb7e35e932561a2b65428` |
+| `pynari-1.5.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `348404070ed259fca0b1503f335587edee4e23af557cab7233412dff4ffa7204` |
+| `pynari-1.5.1-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `d5b63ac822fc777f17a715c0e48ebf404f2713f442ba3f46949ee512d7ce291f` |
 
 ## 1.4.2
 
