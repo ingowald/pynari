@@ -47,3 +47,4 @@ wheelhouse
 # (build* above is meant for build dirs, not for these build scripts)
 !docker/wheels/build-*.sh
 !scripts/build-*.ps1
+!scripts/build-*.sh

@@ -114,6 +114,45 @@ Testing, before uploading:
 
 After uploading: record commits, toolchain, and SHA-256 sums here.
 
+## `pynari-metal`
+
+Status: trial wheels built and tested, but nothing released yet. Those were
+built from commits that had not been pushed; build the ones to release from
+pushed commits, then add them here in the same form as the others.
+
+Building, on a Mac with Apple Silicon:
+
+    scripts/build-macos-wheels.sh <barney-metal-dir>
+
+This builds python 3.9-3.14 by default (set `PYTHONS="3.13"` for fewer), in
+`build-wheels-metal/`, and writes the wheels to `wheelhouse/`. It requires
+Xcode with its Metal toolchain (`xcodebuild -downloadComponent
+MetalToolchain`), `slangc`, cmake, ninja, and uv; it builds the ANARI SDK
+by itself. The wheels are for macOS 15 and newer, as barney's Metal backend
+uses features that older ones do not have. They need no repairing, since
+libanari is already in there and everything else comes with macOS.
+
+Testing: the same as for `pynari-vulkan`, but has to print `created embedded
+barney device (backend 'metal')`.
+
+Trial wheels of 2026-12-13 (version 1.5.1):
+
+- barney-metal, branch `metal/main`, `6ba0254351a176f7737fcfb847527c87a2b68277`
+  (based on barney `f050ad2` and barney-vkn `987e7a6`); ANARI-SDK
+  `e0e371d1198dc5e00b704a6556cf9ade34c72bf6`
+- Xcode 27.2 (Apple clang 21.0.0), slang 2026.24
+- every wheel was tested in a clean environment, with `samples/sample04.py`,
+  on an Apple M5 with macOS 26.6. *Not* tested: any other Mac, and macOS 15.
+
+| Wheel | SHA-256 |
+|---|---|
+| `pynari_metal-1.5.1-cp39-cp39-macosx_15_0_arm64.whl` | `1b7e31222347b9da928f05c574c9df7790969709e0ce89db30e0446e5ee7523c` |
+| `pynari_metal-1.5.1-cp310-cp310-macosx_15_0_arm64.whl` | `e974fcb64a674387f3fd86520e73266e606aa6616dfc347b6331588fc117cdea` |
+| `pynari_metal-1.5.1-cp311-cp311-macosx_15_0_arm64.whl` | `a9ae8bb41f3744c8de67292b322c5a840197a08c660e54dfea3b0fe4ade1c587` |
+| `pynari_metal-1.5.1-cp312-cp312-macosx_15_0_arm64.whl` | `80bdb1fcd45a699135b437ed140deb3fe8f7242a9d9f1a4df4d4f53a8f308788` |
+| `pynari_metal-1.5.1-cp313-cp313-macosx_15_0_arm64.whl` | `10f70b6d0f7f841d0f3091fe6f0bed908e0b608d2dd36d2aa91d369c4eb51749` |
+| `pynari_metal-1.5.1-cp314-cp314-macosx_15_0_arm64.whl` | `860e9fc93c855b60e684b30a0a436d643f96c62896c1442d770da2271e69e0ec` |
+
 ## 1.5.1
 
 Sources, for all wheels:

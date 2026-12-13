@@ -38,7 +38,7 @@ using namespace pynari;
 namespace pynari {
   bool has_cuda_capable_gpu();
   /*! whether there is a GPU that pynari can render on: one that an
-      embedded barney can use (CUDA or vulkan), or any CUDA one */
+      embedded barney can use (CUDA, vulkan, or metal), or any CUDA one */
   bool has_gpu();
 }
 

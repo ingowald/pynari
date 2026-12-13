@@ -20,7 +20,7 @@ case "${PACKAGE}" in
     BACKENDS=vulkan
     SOURCE=/work/pynari-vulkan-src
     /opt/python/cp312-cp312/bin/python \
-      /src/pynari/scripts/make-vulkan-source.py ${SOURCE}
+      /src/pynari/scripts/make-variant-source.py vulkan ${SOURCE}
     EXTRA_ARGS=(-Ccmake.define.PYNARI_ENABLE_CUDA=OFF)
     ;;
   *) echo "unknown PACKAGE '${PACKAGE}'" >&2; exit 1 ;;

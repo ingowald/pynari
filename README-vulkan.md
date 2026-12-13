@@ -23,8 +23,8 @@ import pynari as anari
 device = anari.newDevice('default')
 ```
 
-**Only install one of the two.** They contain the same files, so
-installing both breaks them. To switch from one to the other:
+**Only install one of these** (or `pynari-metal`, for Macs). They contain
+the same files, so installing more than one breaks them. To switch from one to the other:
 
 ```
 pip uninstall pynari pynari-vulkan

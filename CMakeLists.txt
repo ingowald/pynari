@@ -77,15 +77,15 @@ option(PYNARI_EMBED_BARNEY
   "statically link barney's ANARI device into pynari, and use it as 'default' device"
   OFF)
 set(PYNARI_EMBED_BARNEY_BACKENDS "optix;cpu" CACHE STRING
-  "barney backends to embed, in the order in which they get tried at runtime ('vulkan' requires barney-vkn)")
+  "barney backends to embed, in the order in which they get tried at runtime ('vulkan' requires barney-vkn, 'metal' requires barney-metal)")
 set(PYNARI_BARNEY_SOURCE_DIR "" CACHE PATH
-  "barney (or barney-vkn) source tree; with PYNARI_EMBED_BARNEY, barney gets built from this as part of pynari")
+  "barney (or barney-vkn, or barney-metal) source tree; with PYNARI_EMBED_BARNEY, barney gets built from this as part of pynari")
 if (PYNARI_EMBED_BARNEY)
   if (NOT PYNARI_BARNEY_SOURCE_DIR)
     message(FATAL_ERROR "PYNARI_EMBED_BARNEY requires PYNARI_BARNEY_SOURCE_DIR "
       "(the barney source tree to build barney from)")
   endif()
-  foreach (backend cpu cuda optix hip hiprt vulkan)
+  foreach (backend cpu cuda optix hip hiprt vulkan metal)
     string(TOUPPER ${backend} BACKEND)
     if (${backend} IN_LIST PYNARI_EMBED_BARNEY_BACKENDS)
       set(BARNEY_BACKEND_${BACKEND} ON CACHE BOOL "" FORCE)

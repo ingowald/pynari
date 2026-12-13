@@ -11,8 +11,8 @@ functionality, with just minor changes to make the API more "pythonic"
 (eg, functions that operate on actual objects are python *methods* on
 those objects), as well as a bit more concise and readable.
 
-There are two pip packages, `pynari` and `pynari-vulkan`. They are the
-same except for the renderer that is built into them; see [Installing and
+There are three pip packages, `pynari`, `pynari-vulkan`, and (not released
+yet) `pynari-metal`. They are the same except for the renderer that is built into them; see [Installing and
 Running](#installing-and-running) for which one to use.
 
 For a more complete example see, e.g.,
@@ -143,9 +143,10 @@ library to be loaded for creating this device.
   library, and creates its default device;
 
 - otherwise, if pynari was built with an embedded `barney` device (as
-  both pip packages are; see also `PYNARI_EMBED_BARNEY`, below), it uses
+  all pip packages are; see also `PYNARI_EMBED_BARNEY`, below), it uses
   that one. `pynari` renders on the GPU if there is a suitable one, else
-  on the CPU; `pynari-vulkan` always requires a suitable GPU;
+  on the CPU; `pynari-vulkan` and `pynari-metal` always require a suitable
+  GPU;
 
 - otherwise, it falls back to the ANARI SDK's own handling of the
   `default` library.
@@ -176,13 +177,14 @@ unmapping, either. At the moment `get()` only supports
 
 # Installing and Running
 
-The easiest way to install pynari is through pip. There are two packages,
+The easiest way to install pynari is through pip. There are three packages,
 which only differ in the renderer that is built into them:
 
 | Package | Built-in renderer (as of 1.5.1) | Runs on |
 |---------|---------------------------------|---------|
 | [`pynari`](https://pypi.org/project/pynari/) | [barney](https://github.com/NVIDIA/barney) 1.5.0, with its OptiX and CPU backends | NVIDIA GPUs; CPU if there is none |
 | `pynari-vulkan` (new in 1.5.1) | [barney-vkn](https://github.com/vulkanite/barney-vkn) 1.5.0, a community port of barney to Vulkan | GPUs of any vendor whose Vulkan driver supports hardware ray tracing; no CPU fallback |
+| `pynari-metal` (not released yet) | a port of barney 1.5.0 to Apple's Metal | Macs with Apple Silicon, and macOS 15 or newer; no CPU fallback |
 
 On NVIDIA GPUs, or without a GPU, use `pynari`:
 
@@ -196,13 +198,17 @@ On other GPUs, use `pynari-vulkan`:
 pip install pynari-vulkan
 ```
 
-Both get imported as `pynari`, so the same scripts work with either. They
-also install the same files, so **only install one of the two**; to
-switch, first run `pip uninstall pynari pynari-vulkan`. For requirements
-and limitations of the Vulkan version, see
-[README-vulkan.md](https://github.com/ingowald/pynari/blob/main/README-vulkan.md).
+On Macs, use `pynari-metal`.
 
-The built-in renderer is only the default: with either package, you can
+All get imported as `pynari`, so the same scripts work with any of them. They
+also install the same files, so **only install one of them**; to switch,
+first run `pip uninstall pynari pynari-vulkan pynari-metal`. For requirements
+and limitations of the Vulkan and Metal versions, see
+[README-vulkan.md](https://github.com/ingowald/pynari/blob/main/README-vulkan.md)
+and
+[README-metal.md](https://github.com/ingowald/pynari/blob/main/README-metal.md).
+
+The built-in renderer is only the default: with any of these packages, you can
 use any other installed ANARI device through `anari.newDevice('libName')`
 or the `ANARI_LIBRARY` environment variable.
 
@@ -229,7 +235,9 @@ python3 samples/sample01.py -o out.jpg   # saves to a file
   For the Vulkan version, use a checkout of `barney-vkn` for
   `<barney-dir>`, and add `-DPYNARI_EMBED_BARNEY_BACKENDS=vulkan
   -DPYNARI_ENABLE_CUDA=OFF`. This also requires CMake 4.0, the Vulkan
-  headers and loader, and the `slangc` compiler.
+  headers and loader, and the `slangc` compiler. For the Metal version, use
+  a checkout of `barney-metal` and `-DPYNARI_EMBED_BARNEY_BACKENDS=metal`;
+  this requires `slangc`, and Xcode with its Metal toolchain.
 
 - To *install*: once built with cmake, do a `make install`. If you
   can't install system-wide, make sure your `PYTHONPATH` environment

@@ -264,7 +264,7 @@ try {
     $Source = "$Drive\pynari-vulkan-src"
     $AnyPython = @($PythonExes.Values)[-1]
     Invoke-Checked "creating the pynari-vulkan sources" {
-      & $AnyPython (Join-Path $PSScriptRoot "make-vulkan-source.py") `
+      & $AnyPython (Join-Path $PSScriptRoot "make-variant-source.py") vulkan `
         (Join-Path $WorkDir "pynari-vulkan-src")
     }
     $PackageArgs = @(
