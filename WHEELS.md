@@ -4,7 +4,7 @@ For each `pynari` and `pynari-vulkan` release on PyPI, this file records
 the exact sources and tools its wheels were built with. When uploading
 new wheels, please add them here.
 
-By default, the 1.5.1 wheels embed these versions of barney:
+By default, the 1.5.1 and 1.5.2 wheels embed these versions of barney:
 
 | Package         | Embedded renderer | Sources | Backends |
 |-----------------|-------------------|---------|----------|
@@ -24,13 +24,9 @@ GPU but OptiX cannot be used (eg, in WSL, or with too old a driver).
 (1.4.3 and 1.5.0 were tagged, but never released; 1.5.1 takes their
 place. `v1.5.0` does not have `pynari-vulkan`, so don't build from it.)
 
-Status: released on PyPI, see the "1.5.1" entry below - except for the
-linux `pynari-vulkan` wheels. Those are built (from the same commits),
-but not uploaded: they still have to be tested on a linux machine with a
-GPU that supports hardware ray tracing. On mesa's software vulkan driver
-(lavapipe; made to look like a GPU) they create a device and compile all
-pipelines, but then fail, either in the "sampler mem not aligned" check
-or with a segfault. Whether that is the driver or the wheel is not known.
+Status: released on PyPI, see the "1.5.1" entry below. The linux
+`pynari-vulkan` wheels were never uploaded as 1.5.1, because testing them
+found a bug that is fixed in 1.5.2 (see there).
 
 Before building:
 
@@ -39,14 +35,15 @@ Before building:
   `main`, which is 1.5.1. PyPI does not allow replacing a file once
   it is uploaded.
 - **Sources:** pynari `main`; for `pynari`, barney `iw/kill-multi-rtc`
-  (`f050ad2` or later); for `pynari-vulkan`, barney-vkn `main` (`987e7a6`
-  or later). Older ones do not have `bnUnusableReason()`, and fail to link. Clone both barneys with `--recurse-submodules`. All should
+  (`f050ad2` or later); for `pynari-vulkan`, barney-vkn `main` (`0f6214d`
+  or later). Barneys without `bnUnusableReason()` fail to link, and
+  barney-vkn before `0f6214d` has the bug described under 1.5.2. Clone both barneys with `--recurse-submodules`. All should
   be clean checkouts of pushed commits: the build scripts use whatever
   is on disk, including uncommitted changes.
 - **CUDA 12.8 for linux, too** (see the note on CUDA versions under
   1.4.2). `docker/wheels/Dockerfile` already says
   `CUDA_VERSION=12-8`.
-- **Tag:** there is no `v1.5.1` tag yet, so that problems found while
+- **Tag:** don't tag a new version right away, so that problems found while
   building can still be fixed. Once the wheels work, check with Ingo, tag
   the commit they were built from, and use that same commit for all
   wheels of both packages.
@@ -114,6 +111,59 @@ Testing, before uploading:
 
 After uploading: record commits, toolchain, and SHA-256 sums here.
 
+## 1.5.2
+
+`pynari-vulkan` only; for `pynari`, 1.5.1 remains the latest version.
+
+Fixes a bug in barney-vkn (`0f6214d`): if the heap of the python process
+was right above the addresses that the GPU's memory starts at, creating
+the renderer either failed with "out of device memory", or used up all of
+the machine's memory. This depends on where linux puts the heap, so it
+happened in some runs only, and only with pythons that are non-PIE
+executables. It was never seen on windows, but the 1.5.1 windows wheels
+have the same code.
+
+Sources, for all wheels:
+
+| Project    | Branch         | Commit                                     |
+|------------|----------------|--------------------------------------------|
+| pynari     | `main`         | `b7741a8b042851eaa46ac3b0a40c9e98e2274856` |
+| barney-vkn | `main`         | `0f6214d390105c7d4b9911bdfa8f06267035ae84` |
+| ANARI-SDK  | `next_release` | `e0e371d1198dc5e00b704a6556cf9ade34c72bf6` |
+
+### Windows (`win_amd64`)
+
+Same tools as for 1.5.1. Every wheel was tested with `samples/sample01.py`
+and `samples/sample04.py` on an RTX 4050.
+
+| Wheel | SHA-256 |
+|---|---|
+| `pynari_vulkan-1.5.2-cp39-cp39-win_amd64.whl` | `ab0e7b249142b5c233dbce0ee5b1811446b9c0560838e9cfdd179039afc78316` |
+| `pynari_vulkan-1.5.2-cp310-cp310-win_amd64.whl` | `a87ca64e1588b8ff98aa52dd69fb35255480fddc8e827adf72417d0706357ec7` |
+| `pynari_vulkan-1.5.2-cp311-cp311-win_amd64.whl` | `b7edcb20055e248f4299f164c41b88ca208c4710c13e94a6b9b1f5da84f392d2` |
+| `pynari_vulkan-1.5.2-cp312-cp312-win_amd64.whl` | `14d5cdf296986d2ddb696ea37e56bd1d875f025c4214b0609587cc845aed8c88` |
+| `pynari_vulkan-1.5.2-cp313-cp313-win_amd64.whl` | `f8560ee4fbc71146e65b66ad0980e56af1e665eba80ea06e9f203cbe3e364da4` |
+| `pynari_vulkan-1.5.2-cp314-cp314-win_amd64.whl` | `d97b02c484bd36422a6846445a8793d18b3ed6144149ca4b3c9181a8b98df6b4` |
+
+### Linux (`manylinux_2_28_x86_64`)
+
+- built in docker, with `docker/wheels/Dockerfile.vulkan`
+- repaired with auditwheel 6.8.2
+
+Every wheel was tested with `samples/sample01.py` and
+`samples/sample04.py` on a Quadro RTX 8000 (driver 610.57.04), and the
+python 3.12 and 3.13 ones also with the heap at the addresses that
+triggered the bug.
+
+| Wheel | SHA-256 |
+|---|---|
+| `pynari_vulkan-1.5.2-cp39-cp39-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `2f3cad4b7246365097a90602e29e59c2d334e63b27e77dabebcba223e4bf3acf` |
+| `pynari_vulkan-1.5.2-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `fc45b5c4a0fca0eb31b6c349862f012a2c666839374f425ff39d9b1efbe25370` |
+| `pynari_vulkan-1.5.2-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `ad97ba8266ab52fb414af6632418ca8e4306de617f72580e9d80e2a44af6428a` |
+| `pynari_vulkan-1.5.2-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `2041908b4980bf43054b106ff39f42f0cd4ddf6ec03726c8c1be3842e9e8d89f` |
+| `pynari_vulkan-1.5.2-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `2cddcd23fc706d933b1e0a246eaa11cd2a9911f138d530ddeb0661ae93fb048a` |
+| `pynari_vulkan-1.5.2-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `f0d3e6fa507da0d99cc6b02736c529d913e674274b7d7549cf2e81d2497a5f0b` |
+
 ## 1.5.1
 
 Sources, for all wheels:
@@ -166,8 +216,8 @@ with the vulkan backend.
 
 Every wheel was tested with the cpu backend, in `python:3.X-slim`, and
 the python 3.12 one also in WSL, where OptiX does not work, and it has to
-fall back to the cpu backend. *Not* tested: the optix backend, as there
-was no linux machine with working OptiX.
+fall back to the cpu backend. After the upload, every wheel was also
+tested with the optix backend, on a Quadro RTX 8000 (driver 610.57.04).
 
 | Wheel | SHA-256 |
 |---|---|
