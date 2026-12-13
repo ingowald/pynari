@@ -182,7 +182,7 @@ which only differ in the renderer that is built into them:
 | Package | Built-in renderer (as of 1.5.2) | Runs on |
 |---------|---------------------------------|---------|
 | [`pynari`](https://pypi.org/project/pynari/) | linux and windows: [barney](https://github.com/NVIDIA/barney) 1.5.0, with its OptiX and CPU backends | NVIDIA GPUs; CPU if there is none |
-| | Macs (new in 1.5.2): [barney-metal](https://github.com/ingowald/barney/tree/metal/main), a port of barney 1.5.0 to Apple's Metal, plus the CPU backend | Macs with Apple Silicon, and macOS 15 or newer |
+| | Macs (new in 1.5.2): [barney-metal](https://github.com/ingowald/barney/tree/iw/metal), a port of barney 1.5.0 to Apple's Metal, plus the CPU backend | Macs with Apple Silicon, and macOS 15 or newer |
 | `pynari-vulkan` (new in 1.5.1) | [barney-vkn](https://github.com/vulkanite/barney-vkn) 1.5.0, a community port of barney to Vulkan | GPUs of any vendor whose Vulkan driver supports hardware ray tracing; no CPU fallback |
 
 On NVIDIA GPUs, on Macs, or without a GPU, use `pynari`:
@@ -236,7 +236,7 @@ python3 samples/sample01.py -o out.jpg   # saves to a file
   `<barney-dir>`, and add `-DPYNARI_EMBED_BARNEY_BACKENDS=vulkan
   -DPYNARI_ENABLE_CUDA=OFF`. This also requires CMake 4.0, the Vulkan
   headers and loader, and the `slangc` compiler. On Macs, use a checkout
-  of barney's `metal/main` branch; this requires `slangc`, and Xcode with its
+  of barney's `iw/metal` branch; this requires `slangc`, and Xcode with its
   Metal toolchain.
 
 - To *install*: once built with cmake, do a `make install`. If you
