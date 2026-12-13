@@ -1,12 +1,12 @@
 #!/bin/bash
-# builds the 'pynari-metal' wheels (macOS on apple silicon), one for each
-# python version.
+# builds the macOS (apple silicon) wheels for pynari, one for each python
+# version. These embed barney-metal, which is barney's metal/main branch.
 #
 #   build-macos-wheels.sh <barney-metal-dir> [<work-dir> [<output-dir>]]
 #
 # Requires Xcode with its metal toolchain, slangc, cmake, ninja, git, and
 # uv (https://docs.astral.sh/uv), which also provides the python versions.
-# By default this uses build-wheels-metal/ and wheelhouse/, like the
+# By default this uses build-wheels/ and wheelhouse/, like the
 # scripts for the other platforms do.
 #
 # Environment variables:
@@ -17,7 +17,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 if [ $# -lt 1 ] || [ $# -gt 3 ]; then sed -n '2,17p' "$0"; exit 1; fi
 BARNEY="$(cd "$1" && pwd)"
-WORK="${2:-${ROOT}/build-wheels-metal}"
+WORK="${2:-${ROOT}/build-wheels}"
 OUT="${3:-${ROOT}/wheelhouse}"
 PYTHONS="${PYTHONS:-3.9 3.10 3.11 3.12 3.13 3.14}"
 ANARI_VERSION="${ANARI_VERSION:-e0e371d1198dc5e00b704a6556cf9ade34c72bf6}"
@@ -67,12 +67,8 @@ if [ ! -d "${ANARI}/install/lib/cmake" ]; then
   cmake --install "${ANARI}/build"
 fi
 
-SOURCE="${WORK}/pynari-metal-src"
-uv run --no-project --python 3.12 \
-  "${ROOT}/scripts/make-variant-source.py" metal "${SOURCE}"
-
 for py in ${PYTHONS}; do
-  echo "=== building pynari-metal wheel for python ${py} ==="
+  echo "=== building pynari wheel for python ${py} ==="
   uv build --wheel --python "${py}" --managed-python -o "${OUT}" \
     -Cbuild-dir="${WORK}/build/{wheel_tag}" \
     -Ccmake.define.CMAKE_OSX_ARCHITECTURES=arm64 \
@@ -80,8 +76,8 @@ for py in ${PYTHONS}; do
     -Ccmake.define.PYNARI_ENABLE_CUDA=OFF \
     -Ccmake.define.PYNARI_EMBED_BARNEY=ON \
     -Ccmake.define.PYNARI_BARNEY_SOURCE_DIR="${BARNEY}" \
-    -Ccmake.define.PYNARI_EMBED_BARNEY_BACKENDS=metal \
-    "${SOURCE}"
+    -Ccmake.define.PYNARI_EMBED_BARNEY_BACKENDS="metal;cpu" \
+    "${ROOT}"
 done
 # (nothing to repair: the only library these need that doesn't come with
 # macOS is libanari, which is already in there)

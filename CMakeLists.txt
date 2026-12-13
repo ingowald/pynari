@@ -16,7 +16,7 @@
 
 set(PYNARI_VERSION_MAJOR 1)
 set(PYNARI_VERSION_MINOR 5)
-set(PYNARI_VERSION_PATCH 1)
+set(PYNARI_VERSION_PATCH 2)
 
 cmake_minimum_required(VERSION 3.28)
 
@@ -76,7 +76,13 @@ endif()
 option(PYNARI_EMBED_BARNEY
   "statically link barney's ANARI device into pynari, and use it as 'default' device"
   OFF)
-set(PYNARI_EMBED_BARNEY_BACKENDS "optix;cpu" CACHE STRING
+if (APPLE)
+  # requires barney-metal
+  set(PYNARI_EMBED_BARNEY_BACKENDS_DEFAULT "metal;cpu")
+else()
+  set(PYNARI_EMBED_BARNEY_BACKENDS_DEFAULT "optix;cpu")
+endif()
+set(PYNARI_EMBED_BARNEY_BACKENDS "${PYNARI_EMBED_BARNEY_BACKENDS_DEFAULT}" CACHE STRING
   "barney backends to embed, in the order in which they get tried at runtime ('vulkan' requires barney-vkn, 'metal' requires barney-metal)")
 set(PYNARI_BARNEY_SOURCE_DIR "" CACHE PATH
   "barney (or barney-vkn, or barney-metal) source tree; with PYNARI_EMBED_BARNEY, barney gets built from this as part of pynari")

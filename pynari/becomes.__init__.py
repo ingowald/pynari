@@ -4,25 +4,20 @@
 
 
 def _check_packages():
-    """'pynari', 'pynari-vulkan', and 'pynari-metal' all install into this same
-    directory, so warn if more than one is installed (pip itself doesn't)"""
+    """'pynari' and 'pynari-vulkan' both install into this same directory,
+    so warn if both of them are installed (pip itself doesn't)"""
     import warnings
     from importlib import metadata
 
-    installed = []
-    for name in ("pynari", "pynari-vulkan", "pynari-metal"):
+    for name in ("pynari", "pynari-vulkan"):
         try:
             metadata.version(name)
-            installed.append(name)
         except metadata.PackageNotFoundError:
-            pass
-    if len(installed) < 2:
-        return
+            return
     warnings.warn(
-        f"{' and '.join(repr(name) for name in installed)} are all installed, "
-        "but they overwrite each other's files. Please uninstall all of them, "
-        "then install only the one you want: "
-        f"'pip uninstall {' '.join(installed)}'",
+        "both 'pynari' and 'pynari-vulkan' are installed, but they overwrite "
+        "each other's files. Please uninstall both, then install only the one "
+        "you want: 'pip uninstall pynari pynari-vulkan'",
         stacklevel=3,
     )
 
