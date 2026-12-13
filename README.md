@@ -179,7 +179,7 @@ unmapping, either. At the moment `get()` only supports
 The easiest way to install pynari is through pip. There are two packages,
 which only differ in the renderer that is built into them:
 
-| Package | Built-in renderer (as of 1.5.1) | Runs on |
+| Package | Built-in renderer (as of 1.5.2) | Runs on |
 |---------|---------------------------------|---------|
 | [`pynari`](https://pypi.org/project/pynari/) | [barney](https://github.com/NVIDIA/barney) 1.5.0, with its OptiX and CPU backends | NVIDIA GPUs; CPU if there is none |
 | `pynari-vulkan` (new in 1.5.1) | [barney-vkn](https://github.com/vulkanite/barney-vkn) 1.5.0, a community port of barney to Vulkan | GPUs of any vendor whose Vulkan driver supports hardware ray tracing; no CPU fallback |
