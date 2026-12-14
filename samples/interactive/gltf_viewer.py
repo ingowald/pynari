@@ -12,7 +12,7 @@ the first time. That model is not part of pynari, and has its own license
 (CC BY 4.0 and CC BY-NC 4.0, i.e., non-commercial use only); see
 https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/DamagedHelmet
 
-Mouse: left drag orbits, right drag pans, wheel zooms.
+Mouse: left drag orbits, right drag pans, wheel or trackpad scrolling zooms.
 Keys:  R resets the view, S saves a screenshot, Esc quits.
 """
 import argparse
@@ -309,9 +309,15 @@ class Viewer:
         root = self.root
         root.bind('<ButtonPress>', self.on_press)
         root.bind('<B1-Motion>', lambda e: self.on_drag(e, self.cam.orbit))
-        root.bind('<B3-Motion>', lambda e: self.on_drag(
+        # before Tk 9, macs had the right button as button 2, and one wheel
+        # notch as 1 instead of 120
+        old_mac = root.tk.call('tk', 'windowingsystem') == 'aqua' and tk.TkVersion < 9
+        root.bind('<B2-Motion>' if old_mac else '<B3-Motion>', lambda e: self.on_drag(
             e, lambda dx, dy: self.cam.pan(dx, dy, self.renderer.size[1])))
-        root.bind('<MouseWheel>', lambda e: self.on_zoom(e.delta/120))
+        notch = 1 if old_mac else 120
+        root.bind('<MouseWheel>', lambda e: self.on_zoom(e.delta/notch))
+        if tk.TkVersion >= 9:
+            root.bind('<TouchpadScroll>', self.on_touchpad)
         root.bind('<Button-4>', lambda e: self.on_zoom(1))    # X11 wheel
         root.bind('<Button-5>', lambda e: self.on_zoom(-1))
         root.bind('<Configure>', self.on_resize)
@@ -331,6 +337,14 @@ class Viewer:
     def on_zoom(self, steps):
         self.cam.zoom(steps)
         self.dirty = True
+
+    def on_touchpad(self, event):
+        """Trackpad scrolling, which Tk 9 reports separately from the wheel."""
+        dy = event.delta & 0xffff   # pixels; dx is in the upper 16 bits
+        if dy >= 0x8000:
+            dy -= 0x10000
+        if dy:
+            self.on_zoom(dy/30)
 
     def on_resize(self, event):
         size = (event.width, event.height)
