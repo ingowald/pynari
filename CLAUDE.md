@@ -24,6 +24,6 @@ what is missing:
   not enough there, as some changes get ported instead of merged.
 
 pynari refers to the embedded backends by C++ namespace (`barney_optix`,
-`barney_cpu`, `barney_metal`, `barney_vulkan`; see `pynari/Context.cpp`). A barney
+`barney_cpu`, `barney_metal`, `barney_vulkan`; see `pynari/Library.cpp`). A barney
 that sets `BARNEY_ANARI_LIBRARY_NAME` to anything but `barney` has other
 namespaces, and does not link.

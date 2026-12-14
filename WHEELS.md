@@ -25,6 +25,8 @@ New since 1.5.1 on linux and windows: `pynari` gets barney's fixes for
 spheres, cylinders, cones, and transfer functions (barney `1f728a9`), which
 `pynari-vulkan` and the macOS wheels already had. New since 1.5.2 on macOS:
 barney-metal no longer guesses which addresses are on the GPU.
+New for all: `newLibrary()` and library objects, and an error when asking the
+embedded barney for a device subtype it does not have (eg, 'mpi').
 
 Status: nothing built or uploaded yet.
 
