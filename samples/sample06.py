@@ -1,7 +1,12 @@
 # sample06 - this sample demonstrates exists to show/test MPI-parallel
 # ANARI rendering. For this sample to make sense you need to run it
 # with MPI, and with a "Data Parallel ANARI" capable ANARI device such
-# as PTC or barney. You can still run it without MPI, but should
+# as PTC or barney. The barney that is built into pynari has no MPI
+# support, so this needs an installed library that does, eg:
+#
+#    ANARI_LIBRARY=barney mpirun -n 2 python3 sample06.py -o out.jpg
+#
+# You can also run it without mpirun, but should then
 # simply see a NxNxN grid of same-color cubes; when run with multiple
 # MPI ranks (and a mpi-capable ANARI) you should see the cubes having
 # different colors, with the color of each cube indicating which rank
@@ -113,7 +118,13 @@ def create_surfaces(mpi_rank,mpi_size):
 # the 'mpi' device of the default library. pynari's built-in barney does
 # not have one; so with a pip-installed pynari, set ANARI_LIBRARY to an
 # installed library that does (eg, a barney built with MPI support)
-device = anari.newDevice('default','mpi')
+try:
+    device = anari.newDevice('default','mpi')
+except RuntimeError as e:
+    sys.exit(f'{e}\n\n'
+             'sample06 needs an ANARI library with an MPI device, eg, a barney\n'
+             'that was built with MPI support:\n'
+             '   ANARI_LIBRARY=barney mpirun -n 2 python3 sample06.py -o out.jpg')
 
 name = MPI.COMM_WORLD.Get_name()
 addr = MPI._addressof(MPI.COMM_WORLD)
