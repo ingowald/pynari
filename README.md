@@ -457,6 +457,35 @@ python3 samples/interactive/gltf_viewer.py [model.glb] -o out.png
 Without a model it downloads Khronos' `DamagedHelmet` (3.8 MB). That model is
 not part of pynari, and is licensed for non-commercial use only (CC BY-NC 4.0).
 
+## Interactive miniScene viewer
+
+https://github.com/ingowald/pynari/blob/main/samples/interactive/mini_viewer.py
+
+I generated this sample using Claude (Claude Code, with Claude Opus 5.5),
+with the prompt:
+
+> write me a sample that uses the miniscene package to load the
+> ~/mini/ls.mini model, and renders it with pynari, similar to the gltf
+> viewer
+
+Loads a [miniScene](https://github.com/ingowald/miniScene) `.mini` file, and
+renders it in the same window as the glTF viewer, or straight to a file.
+Tests large, heavily instanced scenes, alpha masks, and `directional` and
+`hdri` lights. Needs `miniscene`, `numpy`, and `pillow` on top of pynari (and
+`tkinter` for the window).
+
+```
+pip install miniscene
+python3 samples/interactive/mini_viewer.py [model.mini]
+python3 samples/interactive/mini_viewer.py [model.mini] -o out.jpg
+```
+
+Without a model it looks for the PBRT landscape in `~/mini/ls.mini`. That
+model is not part of pynari; it has 28 million unique triangles, and 4.3
+billion with instancing.
+
+![PBRT landscape](https://raw.githubusercontent.com/ingowald/pynari/main/samples/interactive/mini_viewer.jpg)
+
 ## Other samples
 
 The `samples` directory also contains smaller samples for individual
