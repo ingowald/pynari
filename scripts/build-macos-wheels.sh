@@ -1,6 +1,7 @@
 #!/bin/bash
 # builds the macOS (apple silicon) wheels for pynari, one for each python
-# version. These embed barney-metal, which is barney's iw/metal branch.
+# version. These embed barney-metal, from
+# https://github.com/ingowald/barney-metal.
 #
 #   build-macos-wheels.sh <barney-metal-dir> [<work-dir> [<output-dir>]]
 #

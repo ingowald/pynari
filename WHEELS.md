@@ -9,7 +9,7 @@ By default, the 1.5.1, 1.5.2, and 1.6.0 wheels embed these versions of barney:
 | Package         | Embedded renderer | Sources | Backends |
 |-----------------|-------------------|---------|----------|
 | `pynari`        | barney 1.5.0      | https://github.com/ingowald/barney, branch `iw/pynari-wheels` (before 1.6.0: `iw/kill-multi-rtc`) | `optix;cpu` |
-| `pynari`, macOS | barney-metal (barney 1.5.0) | https://github.com/ingowald/barney, branch `iw/metal` | `metal;cpu` |
+| `pynari`, macOS | barney-metal (barney 1.5.0) | https://github.com/ingowald/barney-metal, branch `main` (before 1.6.0: branch `iw/metal` of ingowald/barney) | `metal;cpu` |
 | `pynari-vulkan` | barney-vkn 1.5.0  | https://github.com/vulkanite/barney-vkn, branch `main` | `vulkan` |
 
 (The first row is for linux and windows; there are no macOS wheels for 1.5.1.)
@@ -39,7 +39,7 @@ Before building:
   | Wheels | Barney |
   |---|---|
   | `pynari`, linux and windows | https://github.com/ingowald/barney, `iw/pynari-wheels`, `1f728a9` or later |
-  | `pynari`, macOS | https://github.com/ingowald/barney, `iw/metal`, `16ce611` or later |
+  | `pynari`, macOS | https://github.com/ingowald/barney-metal, `main`, `16ce611` or later |
   | `pynari-vulkan` | https://github.com/vulkanite/barney-vkn, `main`, `2b126ed` or later |
 
   (Barney's old `iw/vulkan` branch is obsolete; barney-vkn replaces it.) Clone all
@@ -80,8 +80,7 @@ Building:
   `scripts/build-windows-wheels.ps1 -Vulkan -BarneyDir <barney-vkn-dir> -AnariDir <dir>`.
   This uses `build-wheels-vulkan/`, too.
 - macOS (on a Mac with Apple Silicon): `scripts/build-macos-wheels.sh
-  <barney-metal-dir>`, where that is a checkout of barney's `iw/metal`
-  branch. This requires Xcode with its Metal toolchain (`xcodebuild
+  <barney-metal-dir>`, where that is a checkout of barney-metal. This requires Xcode with its Metal toolchain (`xcodebuild
   -downloadComponent MetalToolchain`), `slangc`, cmake, ninja, and uv; it
   builds the ANARI SDK by itself. The wheels are for macOS 15 and newer, and
   need no repairing.

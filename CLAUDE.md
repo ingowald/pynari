@@ -7,7 +7,7 @@
 | Wheels | Barney |
 |---|---|
 | `pynari`, linux and windows | https://github.com/ingowald/barney, **`iw/pynari-wheels`** |
-| `pynari`, macOS | barney-metal: https://github.com/ingowald/barney, `iw/metal` (there is no separate repository) |
+| `pynari`, macOS | barney-metal: https://github.com/ingowald/barney-metal, `main` |
 | `pynari-vulkan`, linux and windows | barney-vulkan: https://github.com/vulkanite/barney-vkn, `main` |
 
 `iw/pynari-wheels` was created from `iw/kill-multi-rtc` at `1f728a9c`, and replaces
@@ -18,8 +18,8 @@ nothing merges automatically.
 So before building wheels, check that both have everything, and tell the user
 what is missing:
 
-- barney-metal: `git log --oneline origin/iw/metal..origin/iw/pynari-wheels` in a
-  checkout of barney, after `git fetch`
+- barney-metal: in a checkout of it, `git fetch https://github.com/ingowald/barney
+  iw/pynari-wheels`, then `git log --oneline origin/main..FETCH_HEAD`
 - barney-vulkan: see the sync state in its `doc/VulkanBackend.md`. `git log` is
   not enough there, as some changes get ported instead of merged.
 
