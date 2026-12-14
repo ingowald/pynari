@@ -42,6 +42,7 @@ Session.vim
 .vs/
 __pycache__
 /bunny_cloud.vdb
+/samples/interactive/DamagedHelmet.glb
 /Class 3 malocclusion
 wheelhouse
 # (build* above is meant for build dirs, not for these build scripts)

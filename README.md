@@ -396,6 +396,50 @@ is set to, e.g., `blend`.
 
 ![Sample 7: transparent curves](https://raw.githubusercontent.com/ingowald/pynari/main/samples/sample07.jpg)
 
+## "Ray Tracing in One Weekend" final scene, following the book
+
+https://github.com/ingowald/pynari/blob/main/samples/rtow-final-scene.py
+
+I generated this sample using Claude (Claude Code, with Claude Opus 5.5),
+with the prompt:
+
+> generate me a pynari version of the pete shirley RTOW scene
+
+A second take on the scene from Sample 2 that stays closer to the book:
+defocus blur, the book's sky gradient as an `hdri` light, its sphere
+placement, and randomized metal fuzz. Uses a single `sphere` geometry per
+material type, with per-primitive colors and attributes.
+
+```
+python3 samples/rtow-final-scene.py -o rtow.jpg
+```
+
+![Ray Tracing in One Weekend, final scene](https://raw.githubusercontent.com/ingowald/pynari/main/samples/rtow-final-scene.jpg)
+
+
+## Interactive glTF viewer
+
+https://github.com/ingowald/pynari/blob/main/samples/interactive/gltf_viewer.py
+
+I generated this sample, including its glTF loader, using Claude (Claude
+Code, with Claude Opus 5.5), with the prompt:
+
+> write me a pynari script that can load the gltf helmet and render it with pynari
+
+Loads a glTF 2.0 file (`.glb` or `.gltf`) and renders it with an orbit
+camera, or straight to a file. Tests `image2D` samplers on the
+`physicallyBased` material (base color, metallic, roughness, emissive, and
+normal maps), `transform` instances, and `hdri` lights. Only needs `numpy`
+and `pillow` on top of pynari (and `tkinter` for the window).
+
+```
+python3 samples/interactive/gltf_viewer.py [model.glb]
+python3 samples/interactive/gltf_viewer.py [model.glb] -o out.png
+```
+
+Without a model it downloads Khronos' `DamagedHelmet` (3.8 MB). That model is
+not part of pynari, and is licensed for non-commercial use only (CC BY-NC 4.0).
+
 ## Other samples
 
 The `samples` directory also contains smaller samples for individual
