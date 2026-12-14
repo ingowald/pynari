@@ -126,7 +126,8 @@ After uploading: record commits, toolchain, and SHA-256 sums here.
 
 ## 1.5.2
 
-`pynari-vulkan` only; for `pynari`, 1.5.1 remains the latest version.
+`pynari-vulkan` for linux and windows, and `pynari` for macOS; for `pynari`
+on linux and windows, 1.5.1 remains the latest version.
 
 Fixes a bug in barney-vkn (`0f6214d`): if the heap of the python process
 was right above the addresses that the GPU's memory starts at, creating
@@ -136,7 +137,7 @@ happened in some runs only, and only with pythons that are non-PIE
 executables. It was never seen on windows, but the 1.5.1 windows wheels
 have the same code.
 
-Sources, for all wheels:
+Sources, for all `pynari-vulkan` wheels:
 
 | Project    | Branch         | Commit                                     |
 |------------|----------------|--------------------------------------------|
@@ -176,6 +177,32 @@ triggered the bug.
 | `pynari_vulkan-1.5.2-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `2041908b4980bf43054b106ff39f42f0cd4ddf6ec03726c8c1be3842e9e8d89f` |
 | `pynari_vulkan-1.5.2-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `2cddcd23fc706d933b1e0a246eaa11cd2a9911f138d530ddeb0661ae93fb048a` |
 | `pynari_vulkan-1.5.2-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `f0d3e6fa507da0d99cc6b02736c529d913e674274b7d7549cf2e81d2497a5f0b` |
+
+### macOS (`macosx_15_0_arm64`), `pynari`
+
+The first macOS wheels with a GPU renderer: these embed barney-metal, with
+backends `metal;cpu`.
+
+| Project      | Branch         | Commit                                     |
+|--------------|----------------|--------------------------------------------|
+| pynari       | `pynari-metal` | `23ef51a43eaa9e2b319253c1f893b5a749fe8f0a` |
+| barney-metal | `iw/metal` of https://github.com/ingowald/barney | `6ba0254351a176f7737fcfb847527c87a2b68277` |
+| ANARI-SDK    | `next_release` | `e0e371d1198dc5e00b704a6556cf9ade34c72bf6` |
+
+- Xcode 27.2 (Apple clang 21.0.0), slang 2026.24
+
+Every wheel was tested with `samples/sample04.py` on an Apple M5 with macOS
+26.6, with both metal and (GPU hidden) cpu backend. *Not* tested: any other
+Mac, and macOS 15.
+
+| Wheel | SHA-256 |
+|---|---|
+| `pynari-1.5.2-cp39-cp39-macosx_15_0_arm64.whl` | `8f084fc540e62f01d402e59f86e308e730f92f0e40bf361cc2a5002d48278ef4` |
+| `pynari-1.5.2-cp310-cp310-macosx_15_0_arm64.whl` | `0fffdc86bf9e265e70066fd8cc4caaea17fe3b8fd1668be294a42aa4b32c4b26` |
+| `pynari-1.5.2-cp311-cp311-macosx_15_0_arm64.whl` | `258db9c4e3159761bffdf8d1fb7267f8a9a668e0d9dae8130890ef00eb0f302d` |
+| `pynari-1.5.2-cp312-cp312-macosx_15_0_arm64.whl` | `74fe783d0be44585203bef3c13be917f36e03d2cb59a2d1c8e6cd04761629fe9` |
+| `pynari-1.5.2-cp313-cp313-macosx_15_0_arm64.whl` | `019ee1c2fdb3486032aa7c4f7a60f420ea2e38b57286c75358eda67afdd34fb6` |
+| `pynari-1.5.2-cp314-cp314-macosx_15_0_arm64.whl` | `fc311a5dec348cbae76283767beec2196ff5a61608211a4bfa5d7be8a87b290e` |
 
 ## 1.5.1
 
