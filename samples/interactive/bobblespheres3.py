@@ -6,11 +6,11 @@ import time
 from matplotlib.animation import FuncAnimation
 
 if anari.has_gpu():
-   print('@pynari: detected a GPU; using higher res and sample count')
-   fb_size = (1600,800)
-   num_paths_per_pixel = 8
+   print('@pynari: detected a GPU; using higher res')
+   fb_size = (1200,600)
+   num_paths_per_pixel = 2   # more is less noisy, but too slow to animate
 else:
-   print('@pynari: no GPU detected, reducing sample count')
+   print('@pynari: no GPU detected, reducing resolution')
    fb_size = (800,400)
    num_paths_per_pixel = 2
 
@@ -20,7 +20,7 @@ look_up = np.array([0.,1.,0.])
 fovy = 20.
 
 print('@pynari: -------------------------------------------------------')
-print('@pynari: running sample02 - interactive RTOW scene           ')
+print('@pynari: running bobblespheres3 - interactive RTOW scene     ')
 print('@pynari: DRAG MOUSE to orbit/tilt, SCROLL to zoom.           ')
 print('@pynari: -------------------------------------------------------')
 random.seed(80577)
@@ -117,7 +117,9 @@ def create_spheres():
 
 # --- ONE-TIME SETUP ---
 device = anari.newDevice('default')
-fig, ax = plt.subplots()
+# one window pixel per rendered pixel, without any margins
+fig = plt.figure(figsize=(fb_size[0]/100, fb_size[1]/100), dpi=100)
+ax = fig.add_axes([0, 0, 1, 1])
 spheres, movable_geoms, sphere_anim_params = [], [], []
 create_spheres()
 world = device.newWorld()
@@ -127,6 +129,7 @@ bg_values = np.array(((.9,.9,.9,1.),(.15,.25,.8,1.)), dtype=np.float32).reshape(
 bg_gradient = device.newArray2D(anari.float4, bg_values)
 renderer = device.newRenderer('default')
 renderer.setParameter('pixelSamples', anari.INT32, num_paths_per_pixel)
+renderer.setParameter('denoise', anari.BOOL, True)
 renderer.setParameter('background', anari.ARRAY2D, bg_gradient)
 renderer.commitParameters()
 camera = device.newCamera('perspective')
@@ -135,8 +138,8 @@ camera.setParameter('fovy', anari.FLOAT32, fovy * np.pi / 180)
 frame = device.newFrame()
 frame.setParameter('size', anari.uint2, fb_size)
 frame.setParameter('channel.color', anari.DATA_TYPE, anari.UFIXED8_RGBA_SRGB)
-frame.setParameter('renderer', anari.OBJECT, renderer)
-frame.setParameter('world', anari.OBJECT, world)
+frame.setParameter('renderer', anari.RENDERER, renderer)
+frame.setParameter('world', anari.WORLD, world)
 dummy_frame = np.zeros((fb_size[1], fb_size[0], 4), dtype=np.uint8)
 image = ax.imshow(dummy_frame)
 plt.gca().invert_yaxis()
@@ -171,9 +174,10 @@ def on_motion(event):
     cam_state.last_mouse_pos = (event.x, event.y)
     
     sensitivity = 0.01
-    cam_state.azimuth -= dx * sensitivity
-    cam_state.elevation += dy * sensitivity
-    cam_state.elevation = np.clip(cam_state.elevation, -np.pi/2.01, np.pi/2.01)
+    cam_state.azimuth += dx * sensitivity
+    cam_state.elevation -= dy * sensitivity
+    # (stay above the ground)
+    cam_state.elevation = np.clip(cam_state.elevation, 0.02, np.pi/2.01)
 
 def on_scroll(event):
     if event.inaxes != ax: return
@@ -191,7 +195,8 @@ def update(frame_num):
     elapsed_time = time.time() - start_time
     for i, geom in enumerate(movable_geoms):
         props = sphere_anim_params[i]
-        new_y = props["initial_pos"][1] + 0.4 * np.sin(props["speed"] * elapsed_time + props["phase"])
+        # the spheres rest on the ground, so only ever move them up from there
+        new_y = props["initial_pos"][1] + 0.4 * (1 + np.sin(props["speed"] * elapsed_time + props["phase"]))
         new_pos = (props["initial_pos"][0], new_y, props["initial_pos"][2])
         new_pos_array = device.newArray1D(anari.FLOAT32_VEC3, np.array([new_pos], dtype=np.float32))
         geom.setParameter('vertex.position', anari.ARRAY1D, new_pos_array)
@@ -208,7 +213,7 @@ def update(frame_num):
     camera.setParameter('direction', anari.float3, direction)
     camera.setParameter('up', anari.float3, look_up)
     camera.commitParameters()
-    frame.setParameter('camera', anari.OBJECT, camera)
+    frame.setParameter('camera', anari.CAMERA, camera)
     frame.commitParameters()
 
     print(f"Rendering frame {frame_num}...")
@@ -220,5 +225,5 @@ def update(frame_num):
     return [image]
 
 # --- START THE APPLICATION ---
-ani = FuncAnimation(fig, update, interval=33, blit=False)
+ani = FuncAnimation(fig, update, interval=33, blit=False, cache_frame_data=False)
 plt.show()
