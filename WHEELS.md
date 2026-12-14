@@ -8,7 +8,7 @@ By default, the 1.5.1, 1.5.2, and 1.6.0 wheels embed these versions of barney:
 
 | Package         | Embedded renderer | Sources | Backends |
 |-----------------|-------------------|---------|----------|
-| `pynari`        | barney 1.5.0      | https://github.com/ingowald/barney, branch `iw/kill-multi-rtc` | `optix;cpu` |
+| `pynari`        | barney 1.5.0      | https://github.com/ingowald/barney, branch `iw/pynari-wheels` (before 1.6.0: `iw/kill-multi-rtc`) | `optix;cpu` |
 | `pynari`, macOS | barney-metal (barney 1.5.0) | https://github.com/ingowald/barney, branch `iw/metal` | `metal;cpu` |
 | `pynari-vulkan` | barney-vkn 1.5.0  | https://github.com/vulkanite/barney-vkn, branch `main` | `vulkan` |
 
@@ -36,7 +36,7 @@ Before building:
 
   | Wheels | Barney |
   |---|---|
-  | `pynari`, linux and windows | https://github.com/ingowald/barney, `iw/kill-multi-rtc`, `1f728a9` or later |
+  | `pynari`, linux and windows | https://github.com/ingowald/barney, `iw/pynari-wheels`, `1f728a9` or later |
   | `pynari`, macOS | https://github.com/ingowald/barney, `iw/metal`, `16ce611` or later |
   | `pynari-vulkan` | https://github.com/vulkanite/barney-vkn, `main`, `0f6214d` or later |
 
