@@ -100,6 +100,54 @@ Building:
   jobs. With one per core, embree needed more than the 7 GB of memory that
   WSL had, and the compiler got killed.
 
+Building the macOS wheels over ssh, from another machine (Ingo has the
+host name; ssh keys have to be set up already):
+
+- Run this first in every ssh command. Commands that get run through ssh do not
+  read `~/.zshrc`, so `cmake`, `ninja`, `slangc`, and `uv` are not found
+  otherwise:
+
+  ```sh
+  export PATH=$HOME/.local/bin:$PATH
+  ```
+- Use a new, empty directory with fresh clones, and leave existing
+  checkouts on that machine alone. Check out the same pynari commit as for all
+  other wheels of this version:
+
+  ```sh
+  mkdir ~/pynari-wheels-1.6.0 && cd ~/pynari-wheels-1.6.0
+  git clone --recurse-submodules https://github.com/ingowald/pynari
+  git clone --recurse-submodules https://github.com/ingowald/barney-metal
+  git -C pynari checkout <commit>
+  ```
+- Build in the background, so that a dropped connection does not stop it.
+  `caffeinate` keeps the Mac awake until the build is done:
+
+  ```sh
+  nohup caffeinate -i pynari/scripts/build-macos-wheels.sh barney-metal \
+    > build.log 2>&1 < /dev/null &
+  ```
+
+  It is done once that process has ended. Then `build.log` has to end with a
+  list of six wheels, which are in `pynari/wheelhouse/`. To try a single
+  version first, put `PYTHONS=3.12` before `nohup`.
+- Test each wheel there as described below, in its own environment, which also
+  works over ssh, including Metal (tested while the user was logged in on
+  the Mac itself). Use the same kind of python that the wheels were built with:
+
+  ```sh
+  uv venv --python 3.12 --managed-python test-3.12
+  uv pip install --python test-3.12/bin/python \
+    pynari/wheelhouse/pynari-*-cp312-*.whl matplotlib pillow
+  env -u ANARI_LIBRARY PYNARI_DBG=1 test-3.12/bin/python \
+    pynari/samples/sample04.py -o out-3.12.png
+  ```
+
+  If this prints `backend 'cpu'` instead of `backend 'metal'`, ask Ingo
+  before uploading anything.
+- If the Mac cannot be reached, it may be asleep. Ask Ingo to wake it up.
+- Ask Ingo before uploading to PyPI, or tagging.
+
 Testing, before uploading:
 
 - Never install `pynari` and `pynari-vulkan` into the same environment.
