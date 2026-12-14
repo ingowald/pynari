@@ -4,7 +4,7 @@ For each `pynari` and `pynari-vulkan` release on PyPI, this file records
 the exact sources and tools its wheels were built with. When uploading
 new wheels, please add them here.
 
-By default, the 1.5.1 and 1.5.2 wheels embed these versions of barney:
+By default, the 1.5.1, 1.5.2, and 1.6.0 wheels embed these versions of barney:
 
 | Package         | Embedded renderer | Sources | Backends |
 |-----------------|-------------------|---------|----------|
@@ -14,35 +14,38 @@ By default, the 1.5.1 and 1.5.2 wheels embed these versions of barney:
 
 (The first row is for linux and windows; there are no macOS wheels for 1.5.1.)
 
-## Building 1.5.1: what to do
+## Building 1.6.0: what to do
 
-(Once the 1.5.1 wheels are released, replace this section with a regular
-"1.5.1" entry, in the same form as the one for 1.4.2 below.)
+(Once the 1.6.0 wheels are released, add a regular "1.6.0" entry below.)
 
-New since 1.4.2: the embedded embree (cpu backend) is built with AVX and
-AVX2 kernels in addition to SSE4.2; embree picks the best one at runtime.
-Also new is the `pynari-vulkan` package, which embeds barney-vkn. And
-`pynari` now falls back to the cpu backend, with a warning, if there is a
-GPU but OptiX cannot be used (eg, in WSL, or with too old a driver).
-(1.4.3 and 1.5.0 were tagged, but never released; 1.5.1 takes their
-place. `v1.5.0` does not have `pynari-vulkan`, so don't build from it.)
+1.6.0 is the first version that has both packages for all platforms: `pynari`
+for linux, windows, and macOS, and `pynari-vulkan` for linux and windows.
 
-Status: released on PyPI, see the "1.5.1" entry below. The linux
-`pynari-vulkan` wheels were never uploaded as 1.5.1, because testing them
-found a bug that is fixed in 1.5.2 (see there).
+New since 1.5.1 on linux and windows: `pynari` gets barney's fixes for
+spheres, cylinders, cones, and transfer functions (barney `1f728a9`), which
+`pynari-vulkan` and the macOS wheels already had. New since 1.5.2 on macOS:
+barney-metal no longer guesses which addresses are on the GPU.
+
+Status: nothing built or uploaded yet.
 
 Before building:
 
-- **Finish 1.4.2 first.** Anything still to be built or uploaded as
-  1.4.2 has to be built from pynari `52f769e`, not from the head of
-  `main`, which is 1.5.1. PyPI does not allow replacing a file once
-  it is uploaded.
-- **Sources:** pynari `main`; for `pynari`, barney `iw/kill-multi-rtc`
-  (`f050ad2` or later); for `pynari-vulkan`, barney-vkn `main` (`0f6214d`
-  or later). Barneys without `bnUnusableReason()` fail to link, and
-  barney-vkn before `0f6214d` has the bug described under 1.5.2. Clone both barneys with `--recurse-submodules`. All should
-  be clean checkouts of pushed commits: the build scripts use whatever
-  is on disk, including uncommitted changes.
+- **Use the same pynari commit for all wheels** of both packages. PyPI does
+  not allow replacing a file once it is uploaded.
+- **Sources:** pynari `main`, and one barney for each kind of wheel:
+
+  | Wheels | Barney |
+  |---|---|
+  | `pynari`, linux and windows | https://github.com/ingowald/barney, `iw/kill-multi-rtc`, `1f728a9` or later |
+  | `pynari`, macOS | https://github.com/ingowald/barney, `iw/metal`, `16ce611` or later |
+  | `pynari-vulkan` | https://github.com/vulkanite/barney-vkn, `main`, `0f6214d` or later |
+
+  Do *not* build `pynari-vulkan` from the `iw/vulkan` branch of
+  ingowald/barney: its C++ namespaces have other names, so pynari does not link
+  to it, and it does not have the fix that is described under 1.5.2. Clone all
+  of them with `--recurse-submodules`. All should be clean checkouts of pushed
+  commits: the build scripts use whatever is on disk, including uncommitted
+  changes.
 - **CUDA 12.8 for linux, too** (see the note on CUDA versions under
   1.4.2). `docker/wheels/Dockerfile` already says
   `CUDA_VERSION=12-8`.
@@ -85,7 +88,7 @@ Building:
 - Start with empty work directories (`build-wheels/`) and output
   directory (`wheelhouse/`). Both are kept across runs, and build
   directories configured with another CUDA version should not be reused.
-  Save any 1.4.2 wheels that still have to be uploaded first.
+  Save any wheels that are still needed first.
 - `PYNARI_EMBREE_AVX2` (default ON) controls the AVX2 kernels. It turns
   on `EMBREE_ISA_AVX` as well, and has to: with only `EMBREE_ISA_AVX2`,
   the linux module builds, but fails to import with undefined

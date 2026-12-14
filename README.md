@@ -179,7 +179,7 @@ unmapping, either. At the moment `get()` only supports
 The easiest way to install pynari is through pip. There are two packages,
 which only differ in the renderer that is built into them:
 
-| Package | Built-in renderer (as of 1.5.2) | Runs on |
+| Package | Built-in renderer (as of 1.6.0) | Runs on |
 |---------|---------------------------------|---------|
 | [`pynari`](https://pypi.org/project/pynari/) | linux and windows: [barney](https://github.com/NVIDIA/barney) 1.5.0, with its OptiX and CPU backends | NVIDIA GPUs; CPU if there is none |
 | | Macs (new in 1.5.2): [barney-metal](https://github.com/ingowald/barney/tree/iw/metal), a port of barney 1.5.0 to Apple's Metal, plus the CPU backend | Macs with Apple Silicon, and macOS 15 or newer |
