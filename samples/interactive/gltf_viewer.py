@@ -17,6 +17,8 @@ Keys:  R resets the view, S saves a screenshot, Esc quits.
 """
 import argparse
 import math
+import subprocess
+import sys
 import time
 import urllib.request
 from pathlib import Path
@@ -284,36 +286,69 @@ class AnariRenderer:
 
 # ----------------------------------------------------------------- window
 
+def display_scale():
+    """How many of tk's pixels there are per logical pixel, e.g., 2 on a screen
+    with 200% scaling. Call this before creating any window."""
+    if sys.platform == 'win32':
+        import ctypes
+        try:   # otherwise windows itself scales up the window
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)
+            return max(1., ctypes.windll.user32.GetDpiForSystem()/96)
+        except (AttributeError, OSError):
+            return 1.
+    if sys.platform == 'darwin':
+        return 1.     # tk uses logical pixels, and macOS scales them up
+    try:
+        resources = subprocess.run(['xrdb', '-query'], capture_output=True,
+                                   text=True, timeout=5).stdout
+        for line in resources.splitlines():
+            name, _, value = line.partition(':')
+            if name.strip() == 'Xft.dpi':
+                return max(1., float(value)/96)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        pass
+    return 1.
+
+
 class Viewer:
     MAX_FRAMES = 500   # stop refining a still view after this many frames
 
-    def __init__(self, renderer, cam, title):
+    def __init__(self, renderer, cam, title, max_mpix=2., hidpi=False):
         import tkinter as tk
         from PIL import ImageTk
         self.ImageTk = ImageTk
         self.renderer, self.cam, self.title = renderer, cam, title
 
+        self.scale = display_scale()
         self.root = tk.Tk()
         self.root.title(title)
-        width, height = renderer.size
+        # the size we get is in logical pixels, while tk's are physical ones
+        screen = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+        self.window = width, height = tuple(
+            min(round(self.scale*n), s) for n, s in zip(renderer.size, screen))
         self.root.geometry(f'{width}x{height}')
+        self.max_pixels = 1e6*max_mpix
+        self.render_scale = 1. if hidpi else 1./self.scale
         self.label = tk.Label(self.root, borderwidth=0, background='black')
         self.label.place(relwidth=1, relheight=1)
 
-        self.image = None
+        self.image = self.photo = None
         self.mouse = (0, 0)
         self.new_size = None
+        if self.render_size(self.window) != renderer.size:
+            self.new_size = self.window
         self.dirty = True
         self.frames = 0
 
         root = self.root
         root.bind('<ButtonPress>', self.on_press)
-        root.bind('<B1-Motion>', lambda e: self.on_drag(e, self.cam.orbit))
+        root.bind('<B1-Motion>', lambda e: self.on_drag(
+            e, lambda dx, dy: self.cam.orbit(dx/self.scale, dy/self.scale)))
         # before Tk 9, macs had the right button as button 2, and one wheel
         # notch as 1 instead of 120
         old_mac = root.tk.call('tk', 'windowingsystem') == 'aqua' and tk.TkVersion < 9
         root.bind('<B2-Motion>' if old_mac else '<B3-Motion>', lambda e: self.on_drag(
-            e, lambda dx, dy: self.cam.pan(dx, dy, self.renderer.size[1])))
+            e, lambda dx, dy: self.cam.pan(dx, dy, self.window[1])))
         notch = 1 if old_mac else 120
         root.bind('<MouseWheel>', lambda e: self.on_zoom(e.delta/notch))
         if tk.TkVersion >= 9:
@@ -325,6 +360,13 @@ class Viewer:
         root.bind('s', self.on_save)
         root.bind('<Escape>', lambda e: root.destroy())
         root.after(1, self.tick)
+
+    def render_size(self, window):
+        """Resolution to render at for a given window size: one pixel per logical
+        pixel (or per physical one, with hidpi), but never more than max_pixels, as
+        that is slow, and can run out of GPU memory."""
+        scale = min(self.render_scale, math.sqrt(self.max_pixels/(window[0]*window[1])))
+        return tuple(max(1, round(scale*n)) for n in window)
 
     def on_press(self, event):
         self.mouse = (event.x, event.y)
@@ -348,7 +390,7 @@ class Viewer:
 
     def on_resize(self, event):
         size = (event.width, event.height)
-        if event.widget is self.root and min(size) > 1 and size != self.renderer.size:
+        if event.widget is self.root and min(size) > 1 and size != self.window:
             self.new_size = size
 
     def on_reset(self, _event):
@@ -363,16 +405,25 @@ class Viewer:
 
     def tick(self):
         if self.new_size:
-            self.renderer.resize(self.new_size)
-            self.new_size, self.dirty = None, True
+            self.window, self.new_size = self.new_size, None
+            size = self.render_size(self.window)
+            if size != self.renderer.size:
+                self.renderer.resize(size)
+            self.dirty = True
         if self.dirty:
             self.renderer.set_camera(self.cam)
             self.dirty, self.frames = False, 0
         if self.frames < self.MAX_FRAMES:
             start = time.perf_counter()
             self.image = self.renderer.render()
-            self.photo = self.ImageTk.PhotoImage(self.image)
-            self.label.configure(image=self.photo)
+            shown = self.image
+            if shown.size != self.window:
+                shown = shown.resize(self.window, Image.Resampling.BILINEAR)
+            if self.photo and (self.photo.width(), self.photo.height()) == shown.size:
+                self.photo.paste(shown)     # faster than creating a new one
+            else:
+                self.photo = self.ImageTk.PhotoImage(shown)
+                self.label.configure(image=self.photo)
             self.root.update_idletasks()   # repaint now, input comes next
             self.frames += 1
             ms = 1000*(time.perf_counter() - start)
@@ -408,6 +459,11 @@ def main():
                    metavar=('W', 'H'))
     p.add_argument('--spp', type=int,
                    help='paths per pixel (default: 256 for -o, 2 per window frame)')
+    p.add_argument('--max-mpix', type=float, default=2., metavar='N',
+                   help='render at most this many megapixels, and scale that up for '
+                   'larger windows (default: %(default)s)')
+    p.add_argument('--hidpi', action='store_true',
+                   help='on displays with scaling, render every physical pixel')
     p.add_argument('--yaw', type=float, help='camera angle in degrees')
     p.add_argument('--pitch', type=float, help='camera angle in degrees')
     args = p.parse_args()
@@ -432,7 +488,7 @@ def main():
         renderer.render().save(args.output)
         print(f'saved {args.output} ({time.perf_counter() - start:.1f}s)')
     else:
-        Viewer(renderer, cam, model.name).run()
+        Viewer(renderer, cam, model.name, args.max_mpix, args.hidpi).run()
 
 
 if __name__ == '__main__':

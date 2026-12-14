@@ -388,6 +388,11 @@ def parse_args():
                    metavar=('W', 'H'))
     p.add_argument('--spp', type=int,
                    help='paths per pixel (default: 128 for -o, 1 per window frame)')
+    p.add_argument('--max-mpix', type=float, default=2., metavar='N',
+                   help='render at most this many megapixels, and scale that up for '
+                   'larger windows (default: %(default)s)')
+    p.add_argument('--hidpi', action='store_true',
+                   help='on displays with scaling, render every physical pixel')
     p.add_argument('--up', choices='xyz', default='y',
                    help='up axis, if there is no camera to take it from')
     p.add_argument('--exposure', type=float,
@@ -441,7 +446,7 @@ def main():
         renderer.render().save(args.output)
         print(f'saved {args.output} ({time.perf_counter() - start:.1f}s)')
     else:
-        Viewer(renderer, cam, args.model.name).run()
+        Viewer(renderer, cam, args.model.name, args.max_mpix, args.hidpi).run()
 
 
 if __name__ == '__main__':
