@@ -40,11 +40,9 @@ Before building:
   |---|---|
   | `pynari`, linux and windows | https://github.com/ingowald/barney, `iw/pynari-wheels`, `1f728a9` or later |
   | `pynari`, macOS | https://github.com/ingowald/barney, `iw/metal`, `16ce611` or later |
-  | `pynari-vulkan` | https://github.com/vulkanite/barney-vkn, `main`, `0f6214d` or later |
+  | `pynari-vulkan` | https://github.com/vulkanite/barney-vkn, `main`, `2b126ed` or later |
 
-  Do *not* build `pynari-vulkan` from the `iw/vulkan` branch of
-  ingowald/barney: its C++ namespaces have other names, so pynari does not link
-  to it, and it does not have the fix that is described under 1.5.2. Clone all
+  (Barney's old `iw/vulkan` branch is obsolete; barney-vkn replaces it.) Clone all
   of them with `--recurse-submodules`. All should be clean checkouts of pushed
   commits: the build scripts use whatever is on disk, including uncommitted
   changes.
