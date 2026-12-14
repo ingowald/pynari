@@ -200,6 +200,23 @@ mpirun -x ANARI_LIBRARY=barney -n 6 python3 samples/sample06.py -o sample06.jpg
 
 See `samples/sample06.py` for a complete example.
 
+## Querying what a Device supports
+
+Which subtypes of a given object type a device supports depends on the
+device. To find out, use `device.getObjectSubtypes(type)`, which is
+`anariGetObjectSubtypes()`, and returns a list of strings:
+
+```python
+device.getObjectSubtypes(anari.GEOMETRY)
+# e.g., ['cone', 'cylinder', 'curve', 'quad', 'sphere', 'triangle', 'isosurface']
+```
+
+If the device does not report any subtypes for that type, the list is empty.
+
+For the parameters of a given subtype, see `device.getObjectInfo()` and
+`device.getParameterInfo()`; `samples/sample-getInfo.py` shows how to use
+all three.
+
 ## Rendering and Frame Buffer mapping
 
 ANARI allows for asynchronous frame rendering, and thus requires to
