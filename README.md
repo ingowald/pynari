@@ -163,8 +163,9 @@ The library name can be
 
   - otherwise, if pynari was built with an embedded `barney` (as both pip
     packages are; see also `PYNARI_EMBED_BARNEY`, below), that one.
-    `pynari` renders on the GPU if there is a suitable one, else on the
-    CPU; `pynari-vulkan` always requires a suitable GPU;
+    `pynari` renders on the GPU if there is a suitable one (with OptiX on
+    linux and windows, with Metal on Macs), else on the CPU;
+    `pynari-vulkan` always requires a suitable GPU;
 
   - otherwise (as in most local builds), the installed `barney` library;
 
@@ -228,18 +229,19 @@ unmapping, either. At the moment `get()` only supports
 The easiest way to install pynari is through pip. There are two packages,
 which only differ in the renderer that is built into them:
 
-| Package | Built-in renderer (as of 1.5.1) | Runs on |
+| Package | Built-in renderer (as of 1.6.0) | Runs on |
 |---------|---------------------------------|---------|
-| [`pynari`](https://pypi.org/project/pynari/) | [barney](https://github.com/NVIDIA/barney) 1.5.0, with its OptiX and CPU backends | NVIDIA GPUs; CPU if there is none |
+| [`pynari`](https://pypi.org/project/pynari/) | linux and windows: [barney](https://github.com/NVIDIA/barney) 1.5.0, with its OptiX and CPU backends | NVIDIA GPUs; CPU if there is none |
+| | Macs (new in 1.5.2): [barney-metal](https://github.com/ingowald/barney/tree/iw/metal), a port of barney 1.5.0 to Apple's Metal, plus the CPU backend | Macs with Apple Silicon, and macOS 15 or newer |
 | `pynari-vulkan` (new in 1.5.1) | [barney-vkn](https://github.com/vulkanite/barney-vkn) 1.5.0, a community port of barney to Vulkan | GPUs of any vendor whose Vulkan driver supports hardware ray tracing; no CPU fallback |
 
-On NVIDIA GPUs, or without a GPU, use `pynari`:
+On NVIDIA GPUs, on Macs, or without a GPU, use `pynari`:
 
 ```
 pip install pynari
 ```
 
-On other GPUs, use `pynari-vulkan`:
+On other GPUs (linux and windows only), use `pynari-vulkan`:
 
 ```
 pip install pynari-vulkan
@@ -250,6 +252,11 @@ also install the same files, so **only install one of the two**; to
 switch, first run `pip uninstall pynari pynari-vulkan`. For requirements
 and limitations of the Vulkan version, see
 [README-vulkan.md](https://github.com/ingowald/pynari/blob/main/README-vulkan.md).
+
+On Macs, the first rendering after installing pynari takes several seconds
+longer, because macOS has to compile the ray tracing code for your GPU. The
+Metal renderer does not denoise. Intel Macs, and versions of macOS before 15,
+are not supported.
 
 The built-in renderer is only the default: with either package, you can
 use any other installed ANARI library through `anari.newDevice('libName')`
@@ -278,7 +285,9 @@ python3 samples/sample01.py -o out.jpg   # saves to a file
   For the Vulkan version, use a checkout of `barney-vkn` for
   `<barney-dir>`, and add `-DPYNARI_EMBED_BARNEY_BACKENDS=vulkan
   -DPYNARI_ENABLE_CUDA=OFF`. This also requires CMake 4.0, the Vulkan
-  headers and loader, and the `slangc` compiler.
+  headers and loader, and the `slangc` compiler. On Macs, use a checkout
+  of barney's `iw/metal` branch; this requires `slangc`, and Xcode with its
+  Metal toolchain.
 
 - To *install*: once built with cmake, do a `make install`. If you
   can't install system-wide, make sure your `PYTHONPATH` environment

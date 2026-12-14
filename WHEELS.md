@@ -4,49 +4,52 @@ For each `pynari` and `pynari-vulkan` release on PyPI, this file records
 the exact sources and tools its wheels were built with. When uploading
 new wheels, please add them here.
 
-By default, the 1.5.1 wheels embed these versions of barney:
+By default, the 1.5.1, 1.5.2, and 1.6.0 wheels embed these versions of barney:
 
 | Package         | Embedded renderer | Sources | Backends |
 |-----------------|-------------------|---------|----------|
 | `pynari`        | barney 1.5.0      | https://github.com/ingowald/barney, branch `iw/kill-multi-rtc` | `optix;cpu` |
+| `pynari`, macOS | barney-metal (barney 1.5.0) | https://github.com/ingowald/barney, branch `iw/metal` | `metal;cpu` |
 | `pynari-vulkan` | barney-vkn 1.5.0  | https://github.com/vulkanite/barney-vkn, branch `main` | `vulkan` |
 
-## Building 1.5.1: what to do
+(The first row is for linux and windows; there are no macOS wheels for 1.5.1.)
 
-(Once the 1.5.1 wheels are released, replace this section with a regular
-"1.5.1" entry, in the same form as the one for 1.4.2 below.)
+## Building 1.6.0: what to do
 
-New since 1.4.2: the embedded embree (cpu backend) is built with AVX and
-AVX2 kernels in addition to SSE4.2; embree picks the best one at runtime.
-Also new is the `pynari-vulkan` package, which embeds barney-vkn. And
-`pynari` now falls back to the cpu backend, with a warning, if there is a
-GPU but OptiX cannot be used (eg, in WSL, or with too old a driver).
-(1.4.3 and 1.5.0 were tagged, but never released; 1.5.1 takes their
-place. `v1.5.0` does not have `pynari-vulkan`, so don't build from it.)
+(Once the 1.6.0 wheels are released, add a regular "1.6.0" entry below.)
 
-Status: released on PyPI, see the "1.5.1" entry below - except for the
-linux `pynari-vulkan` wheels. Those are built (from the same commits),
-but not uploaded: they still have to be tested on a linux machine with a
-GPU that supports hardware ray tracing. On mesa's software vulkan driver
-(lavapipe; made to look like a GPU) they create a device and compile all
-pipelines, but then fail, either in the "sampler mem not aligned" check
-or with a segfault. Whether that is the driver or the wheel is not known.
+1.6.0 is the first version that has both packages for all platforms: `pynari`
+for linux, windows, and macOS, and `pynari-vulkan` for linux and windows.
+
+New since 1.5.1 on linux and windows: `pynari` gets barney's fixes for
+spheres, cylinders, cones, and transfer functions (barney `1f728a9`), which
+`pynari-vulkan` and the macOS wheels already had. New since 1.5.2 on macOS:
+barney-metal no longer guesses which addresses are on the GPU.
+
+Status: nothing built or uploaded yet.
 
 Before building:
 
-- **Finish 1.4.2 first.** Anything still to be built or uploaded as
-  1.4.2 has to be built from pynari `52f769e`, not from the head of
-  `main`, which is 1.5.1. PyPI does not allow replacing a file once
-  it is uploaded.
-- **Sources:** pynari `main`; for `pynari`, barney `iw/kill-multi-rtc`
-  (`f050ad2` or later); for `pynari-vulkan`, barney-vkn `main` (`987e7a6`
-  or later). Older ones do not have `bnUnusableReason()`, and fail to link. Clone both barneys with `--recurse-submodules`. All should
-  be clean checkouts of pushed commits: the build scripts use whatever
-  is on disk, including uncommitted changes.
+- **Use the same pynari commit for all wheels** of both packages. PyPI does
+  not allow replacing a file once it is uploaded.
+- **Sources:** pynari `main`, and one barney for each kind of wheel:
+
+  | Wheels | Barney |
+  |---|---|
+  | `pynari`, linux and windows | https://github.com/ingowald/barney, `iw/kill-multi-rtc`, `1f728a9` or later |
+  | `pynari`, macOS | https://github.com/ingowald/barney, `iw/metal`, `16ce611` or later |
+  | `pynari-vulkan` | https://github.com/vulkanite/barney-vkn, `main`, `0f6214d` or later |
+
+  Do *not* build `pynari-vulkan` from the `iw/vulkan` branch of
+  ingowald/barney: its C++ namespaces have other names, so pynari does not link
+  to it, and it does not have the fix that is described under 1.5.2. Clone all
+  of them with `--recurse-submodules`. All should be clean checkouts of pushed
+  commits: the build scripts use whatever is on disk, including uncommitted
+  changes.
 - **CUDA 12.8 for linux, too** (see the note on CUDA versions under
   1.4.2). `docker/wheels/Dockerfile` already says
   `CUDA_VERSION=12-8`.
-- **Tag:** there is no `v1.5.1` tag yet, so that problems found while
+- **Tag:** don't tag a new version right away, so that problems found while
   building can still be fixed. Once the wheels work, check with Ingo, tag
   the commit they were built from, and use that same commit for all
   wheels of both packages.
@@ -76,10 +79,16 @@ Building:
 - Windows, `pynari-vulkan`:
   `scripts/build-windows-wheels.ps1 -Vulkan -BarneyDir <barney-vkn-dir> -AnariDir <dir>`.
   This uses `build-wheels-vulkan/`, too.
+- macOS (on a Mac with Apple Silicon): `scripts/build-macos-wheels.sh
+  <barney-metal-dir>`, where that is a checkout of barney's `iw/metal`
+  branch. This requires Xcode with its Metal toolchain (`xcodebuild
+  -downloadComponent MetalToolchain`), `slangc`, cmake, ninja, and uv; it
+  builds the ANARI SDK by itself. The wheels are for macOS 15 and newer, and
+  need no repairing.
 - Start with empty work directories (`build-wheels/`) and output
   directory (`wheelhouse/`). Both are kept across runs, and build
   directories configured with another CUDA version should not be reused.
-  Save any 1.4.2 wheels that still have to be uploaded first.
+  Save any wheels that are still needed first.
 - `PYNARI_EMBREE_AVX2` (default ON) controls the AVX2 kernels. It turns
   on `EMBREE_ISA_AVX` as well, and has to: with only `EMBREE_ISA_AVX2`,
   the linux module builds, but fails to import with undefined
@@ -105,6 +114,10 @@ Testing, before uploading:
   `created embedded barney device (backend 'optix')`. Without checking
   this, a wheel that cannot use OptiX just falls back to the cpu
   backend, and looks like it works.
+- Every macOS wheel: the same two tests. With a GPU this has to print
+  `backend 'metal'`. To test the fallback to the cpu backend, hide the GPU:
+  `sandbox-exec -p '(version 1)(allow default)(deny iokit-open)' python
+  samples/sample04.py -o out.png`.
 - Every `pynari-vulkan` wheel: the same, but on a machine with a GPU that
   supports hardware ray tracing, as there is no cpu fallback. This has to
   print `created embedded barney device (backend 'vulkan')`. Also check
@@ -113,6 +126,86 @@ Testing, before uploading:
   loads that library instead of the embedded barney.
 
 After uploading: record commits, toolchain, and SHA-256 sums here.
+
+## 1.5.2
+
+`pynari-vulkan` for linux and windows, and `pynari` for macOS; for `pynari`
+on linux and windows, 1.5.1 remains the latest version.
+
+Fixes a bug in barney-vkn (`0f6214d`): if the heap of the python process
+was right above the addresses that the GPU's memory starts at, creating
+the renderer either failed with "out of device memory", or used up all of
+the machine's memory. This depends on where linux puts the heap, so it
+happened in some runs only, and only with pythons that are non-PIE
+executables. It was never seen on windows, but the 1.5.1 windows wheels
+have the same code.
+
+Sources, for all `pynari-vulkan` wheels:
+
+| Project    | Branch         | Commit                                     |
+|------------|----------------|--------------------------------------------|
+| pynari     | `main`         | `b7741a8b042851eaa46ac3b0a40c9e98e2274856` |
+| barney-vkn | `main`         | `0f6214d390105c7d4b9911bdfa8f06267035ae84` |
+| ANARI-SDK  | `next_release` | `e0e371d1198dc5e00b704a6556cf9ade34c72bf6` |
+
+### Windows (`win_amd64`)
+
+Same tools as for 1.5.1. Every wheel was tested with `samples/sample01.py`
+and `samples/sample04.py` on an RTX 4050.
+
+| Wheel | SHA-256 |
+|---|---|
+| `pynari_vulkan-1.5.2-cp39-cp39-win_amd64.whl` | `ab0e7b249142b5c233dbce0ee5b1811446b9c0560838e9cfdd179039afc78316` |
+| `pynari_vulkan-1.5.2-cp310-cp310-win_amd64.whl` | `a87ca64e1588b8ff98aa52dd69fb35255480fddc8e827adf72417d0706357ec7` |
+| `pynari_vulkan-1.5.2-cp311-cp311-win_amd64.whl` | `b7edcb20055e248f4299f164c41b88ca208c4710c13e94a6b9b1f5da84f392d2` |
+| `pynari_vulkan-1.5.2-cp312-cp312-win_amd64.whl` | `14d5cdf296986d2ddb696ea37e56bd1d875f025c4214b0609587cc845aed8c88` |
+| `pynari_vulkan-1.5.2-cp313-cp313-win_amd64.whl` | `f8560ee4fbc71146e65b66ad0980e56af1e665eba80ea06e9f203cbe3e364da4` |
+| `pynari_vulkan-1.5.2-cp314-cp314-win_amd64.whl` | `d97b02c484bd36422a6846445a8793d18b3ed6144149ca4b3c9181a8b98df6b4` |
+
+### Linux (`manylinux_2_28_x86_64`)
+
+- built in docker, with `docker/wheels/Dockerfile.vulkan`
+- repaired with auditwheel 6.8.2
+
+Every wheel was tested with `samples/sample01.py` and
+`samples/sample04.py` on a Quadro RTX 8000 (driver 610.57.04), and the
+python 3.12 and 3.13 ones also with the heap at the addresses that
+triggered the bug.
+
+| Wheel | SHA-256 |
+|---|---|
+| `pynari_vulkan-1.5.2-cp39-cp39-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `2f3cad4b7246365097a90602e29e59c2d334e63b27e77dabebcba223e4bf3acf` |
+| `pynari_vulkan-1.5.2-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `fc45b5c4a0fca0eb31b6c349862f012a2c666839374f425ff39d9b1efbe25370` |
+| `pynari_vulkan-1.5.2-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `ad97ba8266ab52fb414af6632418ca8e4306de617f72580e9d80e2a44af6428a` |
+| `pynari_vulkan-1.5.2-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `2041908b4980bf43054b106ff39f42f0cd4ddf6ec03726c8c1be3842e9e8d89f` |
+| `pynari_vulkan-1.5.2-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `2cddcd23fc706d933b1e0a246eaa11cd2a9911f138d530ddeb0661ae93fb048a` |
+| `pynari_vulkan-1.5.2-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `f0d3e6fa507da0d99cc6b02736c529d913e674274b7d7549cf2e81d2497a5f0b` |
+
+### macOS (`macosx_15_0_arm64`), `pynari`
+
+The first macOS wheels with a GPU renderer: these embed barney-metal, with
+backends `metal;cpu`.
+
+| Project      | Branch         | Commit                                     |
+|--------------|----------------|--------------------------------------------|
+| pynari       | `pynari-metal` | `23ef51a43eaa9e2b319253c1f893b5a749fe8f0a` |
+| barney-metal | `iw/metal` of https://github.com/ingowald/barney | `6ba0254351a176f7737fcfb847527c87a2b68277` |
+| ANARI-SDK    | `next_release` | `e0e371d1198dc5e00b704a6556cf9ade34c72bf6` |
+
+- Xcode 27.2 (Apple clang 21.0.0), slang 2026.24
+
+Every wheel was tested with `samples/sample04.py` on an Apple M5 with macOS
+26.6, with both metal and (GPU hidden) cpu backend. *Not* tested: any other
+Mac, and macOS 15.
+
+| Wheel | SHA-256 |
+|---|---|
+| `pynari-1.5.2-cp39-cp39-macosx_15_0_arm64.whl` | `8f084fc540e62f01d402e59f86e308e730f92f0e40bf361cc2a5002d48278ef4` |
+| `pynari-1.5.2-cp310-cp310-macosx_15_0_arm64.whl` | `0fffdc86bf9e265e70066fd8cc4caaea17fe3b8fd1668be294a42aa4b32c4b26` |
+| `pynari-1.5.2-cp311-cp311-macosx_15_0_arm64.whl` | `258db9c4e3159761bffdf8d1fb7267f8a9a668e0d9dae8130890ef00eb0f302d` |
+| `pynari-1.5.2-cp312-cp312-macosx_15_0_arm64.whl` | `74fe783d0be44585203bef3c13be917f36e03d2cb59a2d1c8e6cd04761629fe9` |
+| `pynari-1.5.2-cp313-cp313-macosx_15_0_arm64.whl` | `019ee1c2fdb3486032aa7c4f7a60f420ea2e38b57286c75358eda67afdd34fb6` |
+| `pynari-1.5.2-cp314-cp314-macosx_15_0_arm64.whl` | `fc311a5dec348cbae76283767beec2196ff5a61608211a4bfa5d7be8a87b290e` |
 
 ## 1.5.1
 
@@ -166,8 +259,8 @@ with the vulkan backend.
 
 Every wheel was tested with the cpu backend, in `python:3.X-slim`, and
 the python 3.12 one also in WSL, where OptiX does not work, and it has to
-fall back to the cpu backend. *Not* tested: the optix backend, as there
-was no linux machine with working OptiX.
+fall back to the cpu backend. After the upload, every wheel was also
+tested with the optix backend, on a Quadro RTX 8000 (driver 610.57.04).
 
 | Wheel | SHA-256 |
 |---|---|
