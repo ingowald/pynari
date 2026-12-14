@@ -15,6 +15,7 @@
 // ======================================================================== //
 
 #define PYBIND11_DETAILED_ERROR_MESSAGES 1
+#include "pynari/Library.h"
 #include "pynari/Context.h"
 #include "pynari/World.h"
 #include "pynari/Frame.h"
@@ -47,12 +48,18 @@ PYBIND11_MODULE(pynari, m)
   // optional module docstring
   m.doc() = "barney python wrappers";
 
+  m.def("newLibrary", &pynari::newLibrary,
+        "loads an anari library, from which devices can then be created "
+        "with library.newDevice(). 'default' is the library specified by "
+        "the ANARI_LIBRARY environment variable, if set; else the barney "
+        "that is built into pynari, if there is one; else the installed "
+        "'barney'. Any other name is the installed library of that name",
+        py::arg("libName") = "default");
   // create one context; almost all functions are then per context
-  m.def("newDevice", &createContext,
-        "Creates an anari device. If 'initializers' is given (as a dict "
-        "of name:(type,value)), the device gets created with "
-        "anariNewInitializedDevice()",
-        py::arg("libName"), py::arg("devName") = "default",
+  m.def("newDevice", &pynari::newDevice,
+        "creates a device of subtype 'devName' from the given library; "
+        "same as newLibrary(libName).newDevice(devName,initializers)",
+        py::arg("libName") = "default", py::arg("devName") = "default",
         py::arg("initializers") = py::dict());
   m.def("getDeviceSubtypes", &pynari::getDeviceSubtypes,
         "returns the list of device subtypes provided by the given "
@@ -379,6 +386,26 @@ PYBIND11_MODULE(pynari, m)
   auto genericObject = py::class_<pynari::GenericObject, pynari::Object,
                                   std::shared_ptr<pynari::GenericObject>>(
       m, "anari::GenericObject");
+  // -------------------------------------------------------
+  auto library = py::class_<pynari::Library, std::shared_ptr<pynari::Library>>(
+      m, "anari::Library");
+  library.def_readonly("name", &pynari::Library::name);
+  library.def("newDevice", &pynari::Library::newDevice,
+              "creates a device of the given subtype from this library. If "
+              "'initializers' is given (as a dict of name:(type,value)), the "
+              "device gets created with anariNewInitializedDevice()",
+              py::arg("devName") = "default",
+              py::arg("initializers") = py::dict());
+  library.def("getDeviceSubtypes", &pynari::Library::getDeviceSubtypes,
+              "returns the list of device subtypes this library provides");
+  library.def("getDeviceExtensions", &pynari::Library::getDeviceExtensions,
+              "returns the list of extensions that the given device subtype "
+              "supports",
+              py::arg("devName") = "default");
+  library.def("loadModule", &pynari::Library::loadModule, py::arg("name"));
+  library.def("unloadModule", &pynari::Library::unloadModule, py::arg("name"));
+  library.def("release", &pynari::Library::release,
+              "releases the library. Devices created from it remain valid");
   // // -------------------------------------------------------
   auto context =
       py::class_<pynari::Context, std::shared_ptr<Context>>(m, "anari::Device");

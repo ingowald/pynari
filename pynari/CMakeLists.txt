@@ -53,6 +53,8 @@ pybind11_add_module(pynari
   Context.cpp
   Object.h
   Object.cpp
+  Library.h
+  Library.cpp
   Device.h
   Device.cpp
   Array.h
@@ -68,7 +70,7 @@ pybind11_add_module(pynari
 )
 if (PYNARI_HAVE_CUDA)
   message("setting language to CUDA")
-  set_source_files_properties(Context.cpp
+  set_source_files_properties(Library.cpp
     PROPERTIES 
     LANGUAGE CUDA
     )
@@ -93,7 +95,7 @@ else()
 endif()
 
 if (PYNARI_HAVE_CUDA)
-  set_source_files_properties(Context.cpp
+  set_source_files_properties(Library.cpp
     PROPERTIES
     LANGUAGE CUDA
     )
@@ -120,7 +122,7 @@ target_link_libraries(pynari
 
 if (PYNARI_EMBED_BARNEY)
   # link the static per-backend barney devices, and generate a header
-  # that tells Context.cpp which ones are available (in which order to
+  # that tells Library.cpp which ones are available (in which order to
   # try them)
   set(PYNARI_EMBEDDED_BARNEY_BACKEND_LIST "")
   foreach (backend ${PYNARI_EMBED_BARNEY_BACKENDS})

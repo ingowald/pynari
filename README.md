@@ -128,27 +128,76 @@ clear and direct equivalents in `pynari`, and only change in syntax.
 There are, however, a few cases where we decided to slightly simplify
 some of the more low-level concepts of the ANARI API.
 
-## Device Creation
+## Libraries and Device Creation
 
-In ANARI, device creation is a slightly involved operation that
-also requires the loading of libraries, etc.
+In ANARI, creating a device takes two steps: first load a library, then
+create a device (of a given subtype) from that. In pynari, this is
 
-In pynari we decided to simplify that to a simple `device =
-anari.newDevice('libName')`, where `libName` is the name of the ANARI
-library to be loaded for creating this device.
+```python
+library = anari.newLibrary('helide')   # anariLoadLibrary()
+device = library.newDevice('default')  # anariNewDevice()
+```
 
-`anari.newDevice('default')` picks a device as follows:
+Both arguments default to `'default'`. A library also has
+`getDeviceSubtypes()`, `getDeviceExtensions(subtype)`,
+`loadModule(name)`, `unloadModule(name)`, and `release()`. Devices remain
+valid if their library is released before them.
 
-- if the `ANARI_LIBRARY` environment variable is set, pynari loads that
-  library, and creates its default device;
+Most apps do not need the library itself, and can create a device from a
+given library in a single step: `anari.newDevice(libName, subtype)` is a
+shortcut for `anari.newLibrary(libName).newDevice(subtype)`. Both
+arguments are optional here, too:
 
-- otherwise, if pynari was built with an embedded `barney` device (as
-  both pip packages are; see also `PYNARI_EMBED_BARNEY`, below), it uses
-  that one. `pynari` renders on the GPU if there is a suitable one, else
-  on the CPU; `pynari-vulkan` always requires a suitable GPU;
+```python
+device = anari.newDevice()                  # default device of default library
+device = anari.newDevice('helide')          # default device of 'helide' library
+device = anari.newDevice('default', 'mpi')  # 'mpi' device of default library
+```
 
-- otherwise, it falls back to the ANARI SDK's own handling of the
-  `default` library.
+The library name can be
+
+- `'default'`, which picks a library as follows:
+
+  - if the `ANARI_LIBRARY` environment variable is set, the installed
+    library of that name;
+
+  - otherwise, if pynari was built with an embedded `barney` (as both pip
+    packages are; see also `PYNARI_EMBED_BARNEY`, below), that one.
+    `pynari` renders on the GPU if there is a suitable one, else on the
+    CPU; `pynari-vulkan` always requires a suitable GPU;
+
+  - otherwise (as in most local builds), the installed `barney` library;
+
+- any other name: the installed ANARI library of that name. This includes
+  `'barney'`, which never is the embedded one.
+
+### Data-Parallel Rendering: the `'mpi'` Device
+
+For data-parallel rendering with MPI, where each rank has its own part of
+the scene, use the `'mpi'` device of a library that has one, and tell it
+which communicator to use:
+
+```python
+from mpi4py import MPI
+device = anari.newDevice('default', 'mpi')
+device.setParameter('pointer_to_mpi_communicator', anari.UINT64,
+                    MPI._addressof(MPI.COMM_WORLD))
+device.commitParameters()
+```
+
+Note that the subtype is the *second* argument; `anari.newDevice('mpi')`
+would look for a library called `mpi`.
+
+The `barney` that is embedded in the pip packages does not support MPI,
+and only has a `'default'` device. With those, use a separately installed
+`barney` that was built with MPI support: either by name, with
+`anari.newDevice('barney', 'mpi')`; or by setting `ANARI_LIBRARY`:
+
+```
+mpirun -x ANARI_LIBRARY=barney -n 6 python3 samples/sample06.py -o sample06.jpg
+```
+
+See `samples/sample06.py` for a complete example.
 
 ## Rendering and Frame Buffer mapping
 
@@ -203,7 +252,7 @@ and limitations of the Vulkan version, see
 [README-vulkan.md](https://github.com/ingowald/pynari/blob/main/README-vulkan.md).
 
 The built-in renderer is only the default: with either package, you can
-use any other installed ANARI device through `anari.newDevice('libName')`
+use any other installed ANARI library through `anari.newDevice('libName')`
 or the `ANARI_LIBRARY` environment variable.
 
 To run the samples you will also need `matplotlib` and `pillow`:

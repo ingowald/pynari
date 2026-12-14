@@ -35,90 +35,8 @@
 #include <dlfcn.h>
 #endif
 #include <algorithm>
-#include <set>
-#ifdef PYNARI_HAVE_CUDA
-#include <cuda_runtime.h>
-#endif
-
-#define DEFAULT_DEVICE "barney"
-
-#if PYNARI_EMBED_BARNEY
-#include "pynari/embeddedBarney.h"
-#include <anari/backend/LibraryImpl.h>
-/* entry points of the statically linked barney devices: each backend
-   provides an extern-C device factory, and (in its own backend
-   namespace) the barney API's physical device count and usability
-   check */
-#define PYNARI_DECLARE_BARNEY_BACKEND(backend)                                 \
-  extern "C" void *createDevice_barney_##backend(ANARILibrary, const char *);  \
-  namespace barney_##backend                                                   \
-  {                                                                            \
-    int bnPhysicalDeviceCount();                                               \
-    const char *bnUnusableReason();                                            \
-  }
-PYNARI_FOR_EACH_EMBEDDED_BARNEY_BACKEND(PYNARI_DECLARE_BARNEY_BACKEND)
-#undef PYNARI_DECLARE_BARNEY_BACKEND
-#endif
 
 namespace pynari {
-
-  static void statusFunc(const void * /*userData*/, ANARIDevice /*device*/,
-                         ANARIObject source, ANARIDataType /*sourceType*/,
-                         ANARIStatusSeverity severity, ANARIStatusCode /*code*/,
-                         const char *message)
-  {
-    if (severity == ANARI_SEVERITY_FATAL_ERROR) {
-      fprintf(stderr, "[FATAL][%p] %s\n", source, message);
-      std::exit(1);
-    } else if (severity == ANARI_SEVERITY_ERROR) {
-      fprintf(stderr, "[ERROR][%p] %s\n", source, message);
-#ifndef NDEBUG
-    } else if (severity == ANARI_SEVERITY_DEBUG) {
-      fprintf(stderr, "[DEBUG ][%p] %s\n", source, message);
-    } else if (severity == ANARI_SEVERITY_WARNING) {
-      fprintf(stderr, "[WARN ][%p] %s\n", source, message);
-    } else if (severity == ANARI_SEVERITY_PERFORMANCE_WARNING) {
-      fprintf(stderr, "[PERF ][%p] %s\n", source, message);
-#endif
-    }
-    // Ignore INFO/DEBUG messages
-  }
-
-  bool has_cuda_capable_gpu()
-  {
-#if PYNARI_HAVE_CUDA
-    int numGPUs = 0;
-    cudaGetDeviceCount(&numGPUs);
-    return numGPUs;
-#endif
-    return false;
-  }
-
-  bool has_gpu()
-  {
-#if PYNARI_EMBED_BARNEY
-    struct Backend {
-      std::string name;
-      int (*physicalDeviceCount)();
-    };
-#define PYNARI_BARNEY_BACKEND_ENTRY(backend)                                   \
-  {#backend, barney_##backend::bnPhysicalDeviceCount},
-    const Backend backends[] = {
-        PYNARI_FOR_EACH_EMBEDDED_BARNEY_BACKEND(PYNARI_BARNEY_BACKEND_ENTRY)};
-#undef PYNARI_BARNEY_BACKEND_ENTRY
-    for (const Backend &backend : backends) {
-      if (backend.name == "cpu")
-        continue;
-      try {
-        if (backend.physicalDeviceCount() > 0)
-          return true;
-      } catch (const std::exception &) {
-        // (eg, no driver for this backend)
-      }
-    }
-#endif
-    return has_cuda_capable_gpu();
-  }
 
   bool readDebugEnvVar()
   {
@@ -136,254 +54,9 @@ namespace pynari {
     return cachedValue;
   }
 
-  /*! whether the given library name means "the default device" */
-  static bool isDefaultLibName(const std::string &libName)
-  {
-    return libName == "default" || libName == "<default>";
-  }
-
-  /*! whether a device for given library name should come from the
-      statically embedded barney: only if the app asked for the
-      default device, and did not explicitly select a library via
-      ANARI_LIBRARY */
-  static bool useEmbeddedBarney(const std::string &libName)
-  {
-#if PYNARI_EMBED_BARNEY
-    return isDefaultLibName(libName) && getenv("ANARI_LIBRARY") == nullptr;
-#else
-    return false;
-#endif
-  }
-
-#if PYNARI_EMBED_BARNEY
-  /*! a minimal, never-unloaded stand-in for the anari library the
-      embedded barney devices would normally get created from: anari
-      devices need a library (eg, to get their default status
-      callback from), but the embedded ones don't come from one */
-  struct EmbeddedBarneyLibrary : public anari::LibraryImpl {
-    EmbeddedBarneyLibrary()
-      : anari::LibraryImpl(nullptr, statusFunc, nullptr)
-    {}
-    // devices get created by pynari directly, not through the library
-    ANARIDevice newDevice(const char *) override { return nullptr; }
-    const char **getDeviceExtensions(const char *) override { return nullptr; }
-  };
-
-  static ANARILibrary embeddedBarneyLibrary()
-  {
-    // deliberately never deleted, so it outlives all devices
-    static EmbeddedBarneyLibrary *library = new EmbeddedBarneyLibrary;
-    return library->this_library();
-  }
-
-  /*! creates a device from the first embedded barney backend that
-      can create one on this machine (eg, optix if there's a GPU,
-      else cpu) */
-  static anari::Device createEmbeddedBarneyDevice(const std::string &subtype)
-  {
-    struct Backend {
-      const char *name;
-      void *(*createDevice)(ANARILibrary, const char *);
-      int (*physicalDeviceCount)();
-      const char *(*unusableReason)();
-    };
-#define PYNARI_BARNEY_BACKEND_ENTRY(backend)                                   \
-  {#backend, createDevice_barney_##backend,                                    \
-   barney_##backend::bnPhysicalDeviceCount,                                    \
-   barney_##backend::bnUnusableReason},
-    const Backend backends[] = {
-        PYNARI_FOR_EACH_EMBEDDED_BARNEY_BACKEND(PYNARI_BARNEY_BACKEND_ENTRY)};
-#undef PYNARI_BARNEY_BACKEND_ENTRY
-    // always tell users when a backend gets skipped, as the next one
-    // may be a lot slower - but only once, not for every device
-    static std::set<std::string> alreadyWarned;
-    auto skip = [](const Backend &backend, const std::string &reason) {
-      if (alreadyWarned.insert(backend.name).second)
-        std::cerr << "#pynari: WARNING: not using barney's '" << backend.name
-                  << "' backend: " << reason << std::endl;
-    };
-    for (const Backend &backend : backends) {
-      try {
-        // has to come first: where this reports a problem, using the
-        // backend may terminate the process
-        if (const char *reason = backend.unusableReason()) {
-          skip(backend, reason);
-          continue;
-        }
-        if (backend.physicalDeviceCount() < 1) {
-          skip(backend, "found no usable devices");
-          continue;
-        }
-        void *device =
-            backend.createDevice(embeddedBarneyLibrary(), subtype.c_str());
-        if (!device) {
-          skip(backend, "could not create a device");
-          continue;
-        }
-        if (logging_enabled())
-          std::cout << OWL_TERMINAL_LIGHT_GREEN
-                    << "#pynari: created embedded barney device (backend '"
-                    << backend.name << "')" << OWL_TERMINAL_DEFAULT
-                    << std::endl;
-        return (anari::Device)device;
-      } catch (const std::exception &e) {
-        skip(backend, e.what());
-      }
-    }
-    throw std::runtime_error("#pynari: none of the embedded barney backends "
-                             "could create a device on this machine (set "
-                             "ANARI_LIBRARY to use a different device)");
-  }
-#endif
-
-  std::string resolveLibName(std::string libName)
-  {
-    if (isDefaultLibName(libName)) {
-      char *envLib = getenv("ANARI_LIBRARY");
-      libName = envLib ? envLib : DEFAULT_DEVICE;
-    }
-    return libName;
-  }
-
-  anari::Library loadLibrary(std::string libName)
-  {
-    libName = resolveLibName(libName);
-    if (logging_enabled())
-      std::cout << OWL_TERMINAL_LIGHT_GREEN
-                << "#pynari: looking for _system_ installed ANARI device '"
-                << libName << "'" << OWL_TERMINAL_DEFAULT << std::endl;
-    anari::Library library = anari::loadLibrary(libName.c_str(), statusFunc);
-    if (!library)
-      throw std::runtime_error("pynari: could not load anari library '" +
-                               libName + "'");
-    return library;
-  }
-
-  /*! creates a device; if initializers are given (as a dict of
-      name:(type,value)), uses anariNewInitializedDevice() */
-  std::pair<anari::Library, anari::Device>
-  createDevice(const std::string &libName, const std::string &devName,
-               const py::dict &initializers)
-  {
-#if PYNARI_EMBED_BARNEY
-    if (useEmbeddedBarney(libName)) {
-      anari::Device _device = createEmbeddedBarneyDevice(devName);
-      if (!initializers.empty()) {
-        // without a library there's no anariNewInitializedDevice(), so
-        // set initializers as regular device parameters instead
-        try {
-          for (auto item : initializers) {
-            py::tuple typeAndValue = item.second.cast<py::tuple>();
-            if (typeAndValue.size() != 2)
-              throw std::runtime_error("#pynari: device initializers have "
-                                       "to be given as {name: (type, value)}");
-            setParameterGeneric(_device, _device,
-                                item.first.cast<std::string>().c_str(),
-                                typeAndValue[0].cast<int>(), typeAndValue[1]);
-          }
-          anariCommitParameters(_device, _device);
-        } catch (...) {
-          anari::release(_device, _device);
-          throw;
-        }
-      }
-      return {nullptr, _device};
-    }
-#endif
-    anari::Library library = loadLibrary(libName);
-    anari::Device _device = 0;
-    try {
-      if (initializers.empty()) {
-        _device = anari::newDevice(library, devName.c_str());
-      } else {
-        std::vector<std::string> names;
-        std::vector<std::string> strings;
-        std::vector<std::vector<uint8_t>> values;
-        names.reserve(initializers.size());
-        strings.reserve(initializers.size());
-        values.reserve(initializers.size());
-        std::vector<ANARIParameterValue> params;
-        for (auto item : initializers) {
-          py::tuple typeAndValue = item.second.cast<py::tuple>();
-          if (typeAndValue.size() != 2)
-            throw std::runtime_error("#pynari: device initializers have to "
-                                     "be given as {name: (type, value)}");
-          names.push_back(item.first.cast<std::string>());
-          anari::DataType type = typeAndValue[0].cast<int>();
-          const void *value = nullptr;
-          if (type == ANARI_STRING) {
-            strings.push_back(typeAndValue[1].cast<std::string>());
-            value = strings.back().c_str();
-          } else {
-            values.push_back(toAnariBytes(type, typeAndValue[1]));
-            value = values.back().data();
-          }
-          params.push_back({names.back().c_str(), type, value});
-        }
-        params.push_back({nullptr, ANARI_UNKNOWN, nullptr});
-        _device =
-            anariNewInitializedDevice(library, devName.c_str(), params.data());
-      }
-      if (!_device)
-        throw std::runtime_error("pynari: could not create anari device '" +
-                                 devName + "'");
-    } catch (...) {
-      // don't leak the library if we could not create a device from it
-      anari::unloadLibrary(library);
-      throw;
-    }
-    return {library, _device};
-  }
-
-  std::vector<std::string> getDeviceSubtypes(const std::string &libName)
-  {
-    if (useEmbeddedBarney(libName))
-      return {"default"};
-    anari::Library library = loadLibrary(libName);
-    std::vector<std::string> ret;
-    const char **list = anariGetDeviceSubtypes(library);
-    if (list)
-      while (*list)
-        ret.push_back(*list++);
-    anari::unloadLibrary(library);
-    return ret;
-  }
-
-  std::vector<std::string> getDeviceExtensions(const std::string &libName,
-                                               const std::string &devName)
-  {
-#if PYNARI_EMBED_BARNEY
-    if (useEmbeddedBarney(libName)) {
-      // no library to ask, so ask (a temporary) device instead
-      anari::Device device = createEmbeddedBarneyDevice(devName);
-      std::vector<std::string> ret;
-      const char **list = nullptr;
-      if (anariGetProperty(device, device, "extension", ANARI_STRING_LIST,
-                           &list, sizeof(list), ANARI_WAIT) &&
-          list)
-        while (*list)
-          ret.push_back(*list++);
-      anari::release(device, device);
-      return ret;
-    }
-#endif
-    anari::Library library = loadLibrary(libName);
-    std::vector<std::string> ret;
-    const char **list = anariGetDeviceExtensions(library, devName.c_str());
-    if (list)
-      while (*list)
-        ret.push_back(*list++);
-    anari::unloadLibrary(library);
-    return ret;
-  }
-
-  Context::Context(const std::string &explicitLibName,
-                   const std::string &subName, const py::dict &initializers)
-  {
-    auto libAndDevice = createDevice(explicitLibName, subName, initializers);
-    this->device =
-        std::make_shared<Device>(libAndDevice.first, libAndDevice.second);
-  }
+  Context::Context(const Device::SP &device)
+    : device(device)
+  {}
 
   Context::~Context()
   {
@@ -566,13 +239,6 @@ namespace pynari {
     return device->newArray3D(type, buffer);
   }
 
-  std::shared_ptr<Context> createContext(const std::string &libName,
-                                         const std::string &subName,
-                                         const py::dict &initializers)
-  {
-    return std::make_shared<Context>(libName, subName, initializers);
-  }
-
   /*! allows to query whether the user has already explicitly called
     contextDestroy. if so, any releases of handles are no longer
     valid because whatever they may have pointed to inside the
@@ -704,26 +370,16 @@ namespace pynari {
                          (anari::DataType)type, waitMask);
   }
 
-  static void throwIfNoLibrary(const Device::SP &device)
-  {
-    if (!device->library)
-      throw std::runtime_error("#pynari: this device was not loaded from an "
-                               "anari library (it is the embedded barney "
-                               "device), so it cannot load modules");
-  }
-
   void Context::loadModule(const std::string &name)
   {
     throwIfDeviceReleased(device);
-    throwIfNoLibrary(device);
-    anari::loadModule(device->library, name.c_str());
+    device->library->loadModule(name);
   }
 
   void Context::unloadModule(const std::string &name)
   {
     throwIfDeviceReleased(device);
-    throwIfNoLibrary(device);
-    anari::unloadModule(device->library, name.c_str());
+    device->library->unloadModule(name);
   }
 
   void Context::commit()

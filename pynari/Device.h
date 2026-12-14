@@ -17,6 +17,7 @@
 #pragma once
 
 #include "pynari/common.h"
+#include "pynari/Library.h"
 #include <set>
 #include <memory>
 
@@ -35,7 +36,7 @@ namespace pynari {
   struct Device : public std::enable_shared_from_this<Device> {
     typedef std::shared_ptr<Device> SP;
 
-    Device(anari::Library library, anari::Device handle);
+    Device(const Library::SP &library, anari::Device handle);
     virtual ~Device();
 
     /*! this gets called if - and only if - the python app calls
@@ -59,10 +60,8 @@ namespace pynari {
         without having been properly released */
     const bool warnMissingReleases;
     anari::Device handle = 0;
-    /*! the library this device was created from; needed for
-        loading/unloading modules. null for the embedded barney
-        device, which does not come from a library */
-    anari::Library library = 0;
+    /*! the library this device was created from */
+    const Library::SP library;
   };
 
 }

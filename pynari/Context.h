@@ -49,8 +49,7 @@ namespace pynari {
   struct Context {
     typedef std::shared_ptr<Context> SP;
 
-    Context(const std::string &libName, const std::string &subName,
-            const py::dict &initializers = py::dict());
+    Context(const Device::SP &device);
 
     virtual ~Context();
 
@@ -120,14 +119,4 @@ namespace pynari {
     Device::SP device;
     std::mutex mutex;
   };
-
-  std::shared_ptr<Context>
-  createContext(const std::string &libName,
-                const std::string &devName = "default",
-                const py::dict &initializers = py::dict());
-  /*! anariGetDeviceSubtypes() for the given library */
-  std::vector<std::string> getDeviceSubtypes(const std::string &libName);
-  /*! anariGetDeviceExtensions() for given library and device subtype */
-  std::vector<std::string> getDeviceExtensions(const std::string &libName,
-                                               const std::string &devName);
 }

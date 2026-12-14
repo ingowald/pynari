@@ -110,10 +110,10 @@ def create_surfaces(mpi_rank,mpi_size):
             for ix in range(grid_size):
                 add_cube(mpi_rank,mpi_size,ix,iy,iz)
 
-anariDeviceToUse = os.getenv('ANARI_LIBRARY')
-if anariDeviceToUse == None:
-    anariDeviceToUse = 'barney'
-device = anari.newDevice(anariDeviceToUse,'mpi')
+# the 'mpi' device of the default library. pynari's built-in barney does
+# not have one; so with a pip-installed pynari, set ANARI_LIBRARY to an
+# installed library that does (eg, a barney built with MPI support)
+device = anari.newDevice('default','mpi')
 
 name = MPI.COMM_WORLD.Get_name()
 addr = MPI._addressof(MPI.COMM_WORLD)

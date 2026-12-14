@@ -29,7 +29,7 @@ namespace pynari {
     return std::stoi(env);
   }
 
-  Device::Device(anari::Library library, anari::Device handle)
+  Device::Device(const Library::SP &library, anari::Device handle)
     : warnMissingReleases(getFromEnv("PYNARI_WARN_MISSING_RELEASES")),
       handle(handle),
       library(library)
@@ -80,11 +80,6 @@ namespace pynari {
       anari::release(this->handle, this->handle);
       handle = {};
     }
-    // note: we deliberately do NOT unload the library here: this
-    // path typically runs during python interpreter shutdown, where
-    // dlclose()'ing a backend (with its own threads and static
-    // destructors) can crash the process. The library does get
-    // unloaded when the app explicitly release()s the device.
   }
 
   /*! this gets called if - and only if - the python app calls
@@ -149,10 +144,6 @@ namespace pynari {
       std::cout << "#pynari: releasing anari device" << std::endl;
     anari::release(this->handle, this->handle);
     handle = nullptr;
-    // (an embedded device was not created from a library)
-    if (library)
-      anari::unloadLibrary(library);
-    library = nullptr;
   }
 
   std::shared_ptr<Array> Device::newArray(int type, const py::buffer &buffer)
