@@ -262,6 +262,15 @@ namespace pynari {
     device = {};
   }
 
+  /*! ANARI info queries return null for anything the device does not
+      know, or has no info on; in python that's 'None' */
+  static py::object stringOrNone(const char *s)
+  {
+    if (!s)
+      return py::none();
+    return py::cast(std::string(s));
+  }
+
   std::map<std::string /*desc*/, py::object>
   Context::getParameterInfo(int type, const std::string &subType,
                             const std::string &paramName, int paramType)
@@ -272,14 +281,12 @@ namespace pynari {
         device->handle, type, subType.c_str(), paramName.c_str(), paramType,
         "description", ANARI_STRING);
 
-    std::string desc = pDesc;
-    py::object descObj = py::cast(desc);
-    ret["description"] = descObj;
+    ret["description"] = stringOrNone(pDesc);
 
     const bool *pReqd = (const bool *)anariGetParameterInfo(
         device->handle, type, subType.c_str(), paramName.c_str(), paramType,
         "required", ANARI_BOOL);
-    ret["required"] = py::cast(*pReqd);
+    ret["required"] = pReqd ? py::object(py::cast(*pReqd)) : py::object(py::none());
 
     return ret;
   }
@@ -293,9 +300,7 @@ namespace pynari {
     // ------------------------------------------------------------------
     const char *pDesc = (const char *)anariGetObjectInfo(
         device->handle, type, subtype.c_str(), "description", ANARI_STRING);
-    std::string desc = pDesc;
-    py::object descObj = py::cast(desc);
-    ret["description"] = descObj;
+    ret["description"] = stringOrNone(pDesc);
 
     // ------------------------------------------------------------------
     const ANARIParameter *p = (const ANARIParameter *)anariGetObjectInfo(
