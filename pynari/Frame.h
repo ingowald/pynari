@@ -50,8 +50,29 @@ namespace pynari {
     void readGPU(uint64_t devicePtr, const std::string &channel);
 
     /*! read a given frame buffer channel, and return it in a
-        np::array of proper dimensions */
+        np::array of proper dimensions. Channels other than
+        'channel.color' must have been enabled on the frame */
     py::object get(const std::string &channelName);
+
+    /*! these also keep track of which channels are enabled */
+    void commit() override;
+    void set_generic(const char *name, int type,
+                     const py::object &value) override;
+    void unsetParameter(const char *name) override;
+    void unsetAllParameters() override;
+
+  private:
+    /*! throws if given channel isn't enabled with the type it needs,
+        or if the frame hasn't been rendered since its last commit.
+        Devices don't reliably check that: barney crashes when mapping
+        a channel that it did not allocate, or not render to */
+    void checkChannelReadable(const std::string &channelName) const;
+
+    /*! type of each 'channel.*' parameter as set by the app, and as of
+        the last commit, respectively */
+    std::map<std::string, ANARIDataType> channelTypes;
+    std::map<std::string, ANARIDataType> committedChannelTypes;
+    bool renderedSinceCommit = false;
   };
 
 }

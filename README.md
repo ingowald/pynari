@@ -226,20 +226,37 @@ and waits for completion.
 
 Once a frame is rendered, ANARI allows for "mapping" the resulting
 buffers, and processing them as plain C99 arrays/pointers. In pynari,
-we instead return the frame buffer contents as numpy arrays. In
-particular, `frame.get('channel.color')` returns
+we instead return the frame buffer contents as numpy arrays. The type
+and shape of the array depend on the format of the channel:
 
-- for a frame buffer of format `anari.FLOAT32_VEC4`, an array of shape
- `(height,width,4)` and type `np.float32`;
+| Channel | Format | Array returned by `frame.get()` |
+|---------|--------|---------------------------------|
+| `'channel.color'` | `anari.UFIXED8_RGBA_SRGB` (the default), `anari.UFIXED8_VEC4` | `(height,width,4)`, `np.uint8` |
+| `'channel.color'` | `anari.FLOAT32_VEC4` | `(height,width,4)`, `np.float32` |
+| `'channel.depth'` | `anari.FLOAT32` | `(height,width)`, `np.float32` |
+| `'channel.primitiveId'`, `'channel.objectId'`, `'channel.instanceId'` | `anari.UINT32` | `(height,width)`, `np.uint32` |
+| `'channel.normal'` | `anari.FLOAT32_VEC3` | `(height,width,3)`, `np.float32` |
 
-- for a frame buffer of format `anari.UFIXED8_VEC4` or
- `anari.UFIXED8_RGBA_SRGB` (the default), an array of shape
- `(height,width,4)` and type `np.uint8`.
+Only the color channel is enabled by default. Any other channel has to be
+enabled on the frame *before* rendering, with the format listed above:
+
+```
+frame.setParameter('channel.depth', anari.DATA_TYPE, anari.FLOAT32)
+frame.setParameter('channel.primitiveId', anari.DATA_TYPE, anari.UINT32)
+frame.commitParameters()
+frame.render()
+depth = frame.get('channel.depth')
+primID = frame.get('channel.primitiveId')
+```
+
+Which channels are available depends on the device; `get()` raises an
+exception if a channel is not enabled, or if the device cannot map it.
+Other than for the color channel, it also does so if the frame has not
+been rendered since the last `frame.commitParameters()`.
 
 The first row of these arrays is the *bottom* row of the image. Frame
 buffers returned by `get()` do not get mapped and thus do not require
-unmapping, either. At the moment `get()` only supports
-`'channel.color'`.
+unmapping, either.
 
 # Installing and Running
 

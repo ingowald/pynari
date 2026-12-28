@@ -77,7 +77,7 @@ namespace pynari {
 
     virtual ANARIDataType anariType() const = 0;
 
-    void commit();
+    virtual void commit();
 
     void set_object(const char *name, int type, const Object::SP &object);
     void set_object_notype(const char *name, const Object::SP &object);
@@ -92,9 +92,10 @@ namespace pynari {
         anari data type from any python value (scalar, tuple, list,
         numpy array); this is what the type-specific setters fall
         back to for types they do not handle themselves */
-    void set_generic(const char *name, int type, const py::object &value);
-    void unsetParameter(const char *name);
-    void unsetAllParameters();
+    virtual void set_generic(const char *name, int type,
+                             const py::object &value);
+    virtual void unsetParameter(const char *name);
+    virtual void unsetAllParameters();
 
     /*! queries a property of this object; returns None if the
         property is not available */

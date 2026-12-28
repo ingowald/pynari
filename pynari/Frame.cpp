@@ -52,6 +52,7 @@ namespace pynari {
     if (!handle || !device)
       throw std::runtime_error("#pynari: render() on released frame");
     anariRenderFrame(device->handle, (ANARIFrame)handle);
+    renderedSinceCommit = true;
     if (wait)
       anariFrameReady(device->handle, (ANARIFrame)handle, ANARI_WAIT);
   }
@@ -114,44 +115,140 @@ namespace pynari {
 #endif
   }
 
+  void Frame::commit()
+  {
+    Object::commit();
+    committedChannelTypes = channelTypes;
+    renderedSinceCommit = false;
+  }
+
+  void Frame::set_generic(const char *name, int type, const py::object &value)
+  {
+    Object::set_generic(name, type, value);
+    if (type == ANARI_DATA_TYPE && std::string(name).rfind("channel.", 0) == 0)
+      channelTypes[name] = (ANARIDataType)value.cast<int>();
+  }
+
+  void Frame::unsetParameter(const char *name)
+  {
+    Object::unsetParameter(name);
+    channelTypes.erase(name);
+  }
+
+  void Frame::unsetAllParameters()
+  {
+    Object::unsetAllParameters();
+    channelTypes.clear();
+  }
+
+  void Frame::checkChannelReadable(const std::string &channelName) const
+  {
+    static const std::map<std::string, ANARIDataType> requiredTypes = {
+        {"channel.depth", ANARI_FLOAT32},
+        {"channel.primitiveId", ANARI_UINT32},
+        {"channel.objectId", ANARI_UINT32},
+        {"channel.instanceId", ANARI_UINT32},
+        {"channel.normal", ANARI_FLOAT32_VEC3},
+        {"channel.motion", ANARI_FLOAT32_VEC2},
+    };
+    auto required = requiredTypes.find(channelName);
+    if (required == requiredTypes.end())
+      return;
+    auto enabled = committedChannelTypes.find(channelName);
+    if (enabled != committedChannelTypes.end() &&
+        enabled->second == required->second) {
+      if (!renderedSinceCommit)
+        throw std::runtime_error(
+            "cannot read frame channel '" + channelName + "': the frame has "
+            "not been rendered since its last commitParameters()");
+      return;
+    }
+    // anari::toString() returns, eg, "ANARI_FLOAT32"
+    const std::string typeName =
+        std::string(anari::toString(required->second)).substr(strlen("ANARI_"));
+    throw std::runtime_error(
+        "frame channel '" + channelName + "' is not enabled; call "
+        "frame.setParameter('" + channelName + "', anari.DATA_TYPE, anari." +
+        typeName + ") and frame.commitParameters() before rendering");
+  }
+
+  /*! copies mapped frame buffer data to a numpy array of shape
+      (height,width), or (height,width,numChannels) if the pixels have
+      more than one channel */
+  template <typename T>
+  static py::object copyToNumpy(const void *mapped,
+                                uint32_t width, uint32_t height,
+                                int numChannels)
+  {
+    std::vector<py::ssize_t> shape = {(py::ssize_t)height, (py::ssize_t)width};
+    if (numChannels > 1)
+      shape.push_back(numChannels);
+    // no 'base' object passed, so this makes a copy
+    return py::array_t<T>(shape, (const T *)mapped);
+  }
+
   py::object Frame::get(const std::string &channelName)
   {
-    if (channelName == "channel.color") {
-      uint32_t width, height;
-      ANARIDataType pixelType;
+    if (!handle || !device)
+      throw std::runtime_error("#pynari: get() on released frame");
 
-      const void *mapped =
-          anariMapFrame(device->handle, (ANARIFrame)this->handle,
-                        "channel.color", &width, &height, &pixelType);
-      py::object frame;
-      if (pixelType == ANARI_FLOAT32_VEC4) {
-        frame = py::array_t<float>(
-            /* numpy shape */
-            {(int)height, (int)width, 4},
-            /*! C strides */
-            {width * 4 * sizeof(float), 4 * sizeof(float), sizeof(float)},
-            (float *)mapped);
-      } else if (pixelType == ANARI_UFIXED8_VEC4 ||
-                 pixelType == ANARI_UFIXED8_RGBA_SRGB) {
-        frame = py::array_t<uint8_t>(
-            /* numpy shape */
-            {(int)height, (int)width, 4},
-            /*! C strides */
-            {width * 4 * sizeof(uint8_t), 4 * sizeof(uint8_t), sizeof(uint8_t)},
-            (uint8_t *)mapped);
-      } else {
-        throw std::runtime_error("currently only supporting frame buffers "
-                                 "of format 'ANARI_FLOAT32_VEC4', "
-                                 "'ANARI_UFIXED8_VEC4', or "
-                                 "'ANARI_UFIXED8_RGBA_SRGB'");
-      }
+    // channels like 'channel.colorCUDA' map to device memory, which we
+    // can't copy from on the host
+    const std::string cuda = "CUDA";
+    if (channelName.size() >= cuda.size() &&
+        channelName.compare(channelName.size() - cuda.size(), cuda.size(),
+                            cuda) == 0)
+      throw std::runtime_error("pynari::Frame::get() does not support device "
+                               "memory channel '" + channelName +
+                               "'; use map() or readGPU() instead");
 
-      anariUnmapFrame(device->handle, (ANARIFrame)handle, "channel.color");
-      return frame;
+    checkChannelReadable(channelName);
+
+    uint32_t width = 0, height = 0;
+    ANARIDataType pixelType = ANARI_UNKNOWN;
+    const void *mapped =
+        anariMapFrame(device->handle, (ANARIFrame)handle, channelName.c_str(),
+                      &width, &height, &pixelType);
+    if (!mapped) {
+      anariUnmapFrame(device->handle, (ANARIFrame)handle, channelName.c_str());
+      throw std::runtime_error(
+          "could not map frame channel '" + channelName +
+          "'; either the device does not support it, or no frame has been "
+          "rendered yet");
     }
 
-    throw std::runtime_error("unsupported channel name '" + channelName +
-                             "' in pynari::Frame::get()");
+    py::object result;
+    bool supported = true;
+    switch (pixelType) {
+    case ANARI_UFIXED8_VEC4:
+    case ANARI_UFIXED8_RGBA_SRGB:
+      result = copyToNumpy<uint8_t>(mapped, width, height, 4);
+      break;
+    case ANARI_FLOAT32:
+      result = copyToNumpy<float>(mapped, width, height, 1);
+      break;
+    case ANARI_FLOAT32_VEC2:
+      result = copyToNumpy<float>(mapped, width, height, 2);
+      break;
+    case ANARI_FLOAT32_VEC3:
+      result = copyToNumpy<float>(mapped, width, height, 3);
+      break;
+    case ANARI_FLOAT32_VEC4:
+      result = copyToNumpy<float>(mapped, width, height, 4);
+      break;
+    case ANARI_UINT32:
+      result = copyToNumpy<uint32_t>(mapped, width, height, 1);
+      break;
+    default:
+      supported = false;
+    }
+    anariUnmapFrame(device->handle, (ANARIFrame)handle, channelName.c_str());
+
+    if (!supported)
+      throw std::runtime_error("pynari::Frame::get(): channel '" + channelName +
+                               "' has unsupported pixel type '" +
+                               anari::toString(pixelType) + "'");
+    return result;
   }
 
 }
