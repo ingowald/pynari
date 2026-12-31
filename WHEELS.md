@@ -195,8 +195,8 @@ Sources, for all wheels:
 (The windows and macOS wheels were built with pynari `7c58f72`, which only
 differs in `scripts/build-windows-wheels.ps1`.)
 
-barney-vkn `a670514` fixes a bug that all earlier `pynari-vulkan` wheels for
-linux have, too: on NVIDIA GPUs, python often crashed ("double free or
+barney-vkn `a670514` fixes a bug that the 1.6.0 `pynari-vulkan` wheels for
+linux (and probably older ones) have, too: on NVIDIA GPUs, python often crashed ("double free or
 corruption") or hung when it exited soon after its first render. This
 happened while the driver was still optimizing new shaders in the
 background, so mostly when its shader cache was empty. To test for this, run
