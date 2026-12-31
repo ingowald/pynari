@@ -4,7 +4,7 @@ For each `pynari` and `pynari-vulkan` release on PyPI, this file records
 the exact sources and tools its wheels were built with. When uploading
 new wheels, please add them here.
 
-By default, the 1.5.1, 1.5.2, and 1.6.0 wheels embed these versions of barney:
+By default, the 1.5.1, 1.5.2, 1.6.0, and 1.7.0 wheels embed these versions of barney:
 
 | Package         | Embedded renderer | Sources | Backends |
 |-----------------|-------------------|---------|----------|
@@ -26,7 +26,8 @@ barney-metal no longer guesses which addresses are on the GPU.
 New for all: `newLibrary()` and library objects, and an error when asking the
 embedded barney for a device subtype it does not have (eg, 'mpi').
 
-Status: all 30 wheels are released on PyPI, see the "1.6.0" entry below.
+Status: all 30 wheels are released on PyPI, see the "1.6.0" entry below (and
+"1.7.0" for the version after that).
 What follows also applies to later versions.
 
 Before building:
@@ -173,6 +174,106 @@ Testing, before uploading:
   loads that library instead of the embedded barney.
 
 After uploading: record commits, toolchain, and SHA-256 sums here.
+
+## 1.7.0
+
+Updates barney to its `iw/next-main` branch: among others, faster traversal
+and smaller hits, a region of interest (`roi`) for spatial fields, and only
+an HDRI light's `visible` parameter now decides if primary rays see it. New
+in pynari: `Frame.get()` supports depth, ID, and normal channels.
+
+Sources, for all wheels:
+
+| Project      | Branch              | Commit                                     |
+|--------------|---------------------|--------------------------------------------|
+| pynari       | `iw/release-1.7.0`  | `762835425db2cc7d3b8abf47a641ebf782d3de19` |
+| barney (`pynari`, linux and windows) | `iw/next-main` | `b6532bb462e48116a94528bb29b8f7ddbf439565` |
+| barney-metal (`pynari`, macOS) | `iw/port-next-main` | `f5da611a587b739df1d89ffa0efeaf25f4ae77a1` |
+| barney-vkn (`pynari-vulkan`) | `iw/port-next-main` | `a670514f274eb612a4f744daf2dba2fcc8aa9bf3` |
+| ANARI-SDK    | `next_release`      | `e0e371d1198dc5e00b704a6556cf9ade34c72bf6` |
+
+(The windows and macOS wheels were built with pynari `7c58f72`, which only
+differs in `scripts/build-windows-wheels.ps1`.)
+
+barney-vkn `a670514` fixes a bug that all earlier `pynari-vulkan` wheels for
+linux have, too: on NVIDIA GPUs, python often crashed ("double free or
+corruption") or hung when it exited soon after its first render. This
+happened while the driver was still optimizing new shaders in the
+background, so mostly when its shader cache was empty. To test for this, run
+a sample several times with `__GL_SHADER_DISK_CACHE_PATH` set to a new, empty
+directory, and check python's exit code.
+
+### Windows (`win_amd64`)
+
+Same tools as for 1.5.1. Every wheel was tested with `samples/sample04.py`
+on an RTX 4050: `pynari` with both optix and (GPU hidden, with
+`CUDA_VISIBLE_DEVICES=-1`) cpu backend, `pynari-vulkan` with both a filled
+and an empty shader cache.
+
+| Wheel | SHA-256 |
+|---|---|
+| `pynari-1.7.0-cp39-cp39-win_amd64.whl` | `05f6dd7ed1e9fd7d897ec62cc138dcfb9a8b8c5e440caa01804fe2adc13b8669` |
+| `pynari-1.7.0-cp310-cp310-win_amd64.whl` | `b0e04106b2fb3834c14ed98ba722107d5b37d30ffc252b4628ffacdb8b30511e` |
+| `pynari-1.7.0-cp311-cp311-win_amd64.whl` | `379a3e2669d809048d111e69ac6d88c6157f4f77affbd2e947cc57329e134822` |
+| `pynari-1.7.0-cp312-cp312-win_amd64.whl` | `2401f8bfb6e1d228b379a9c6a5b1ff0ad731edb1a270daad7bab9ddd2e78b223` |
+| `pynari-1.7.0-cp313-cp313-win_amd64.whl` | `1cc191f1ef026e6e7e7d1051fe4b2d618b190ee3c237948a5ddad6666eb3dc2c` |
+| `pynari-1.7.0-cp314-cp314-win_amd64.whl` | `c636d5d0722a51269563a09177d597dad2fae5d90c193094912b401784fa99f4` |
+
+| Wheel | SHA-256 |
+|---|---|
+| `pynari_vulkan-1.7.0-cp39-cp39-win_amd64.whl` | `00d84b63fbf3ef5b07dd3fdba8daebf2716abd9b3d9bd6b438c43ad622625719` |
+| `pynari_vulkan-1.7.0-cp310-cp310-win_amd64.whl` | `60e7405df6bade049ae52f94f889772109057909747111db1687d7a5b5074fc2` |
+| `pynari_vulkan-1.7.0-cp311-cp311-win_amd64.whl` | `128158b8e889ccdf1c14e8ed497ceeba358c7af77ddcbf9d1cbc18b883763cbf` |
+| `pynari_vulkan-1.7.0-cp312-cp312-win_amd64.whl` | `e69d25f905bdaf3134637fb557a3c62937b4d1d3070565ce0d83e93f3c8265b7` |
+| `pynari_vulkan-1.7.0-cp313-cp313-win_amd64.whl` | `4f5f03f6a82909fd08ae4094c5c08437f569766138d5b0fc57c58f38405c324e` |
+| `pynari_vulkan-1.7.0-cp314-cp314-win_amd64.whl` | `fff7d7c6591835f27b5e9b00ebc95b2ce1e6a189b1fb3bd031cbbeb9792d4cc2` |
+
+### Linux (`manylinux_2_28_x86_64`)
+
+Built in docker, with the same tools as for 1.5.1 (`pynari`) and 1.5.2
+(`pynari-vulkan`).
+
+- `pynari`: every wheel was tested with `samples/sample04.py` on the cpu
+  backend, in `python:3.X-slim` containers. Only the python 3.14 one was tested
+  with optix, with five samples on an RTX 5070 (driver 620.70.10).
+- `pynari-vulkan`: every wheel was tested with `samples/sample04.py` on an
+  RTX 5070 (driver 620.70.10), an Intel Arc A770, and an AMD RX 7900 GRE (both
+  with Mesa), always with an empty shader cache; the python 3.14 one with four
+  more samples.
+
+| Wheel | SHA-256 |
+|---|---|
+| `pynari-1.7.0-cp39-cp39-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `3dc731f149347f7232e15933bbdff4f23412e76ec11acb2de78963f658353e9a` |
+| `pynari-1.7.0-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `4690d8b67d568edb0ccb876a3dc442a130a1aeddb1b27e4a92e5545217b2a405` |
+| `pynari-1.7.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `28e45d026f5a4eab347d164ede0af3ca3a2c473bb5cb2952497ad17258234f53` |
+| `pynari-1.7.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `9d5d05b79571503436f1156126dbbbf2678a29ba6c8fe275e0a7af69dd9e4dd0` |
+| `pynari-1.7.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `123787bb540204350e2c56cdbc8e80ad811fda3e2b12df7d4b221bec54db0794` |
+| `pynari-1.7.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `14c899b69808a9f853528cf0d43e14657e60ec1a4973ab293abced4ab684e3eb` |
+
+| Wheel | SHA-256 |
+|---|---|
+| `pynari_vulkan-1.7.0-cp39-cp39-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `7c9a3ce2087c07fe95e9915639ce669c92b167fcc7ce33b28232a95393a3a7a1` |
+| `pynari_vulkan-1.7.0-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `08d4abc027d1ca6eaa715a19a7990a3f3ad43b24f18a591104d22fd921de35c5` |
+| `pynari_vulkan-1.7.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `1cbe34debf4e7870fb2af3ff3353a0cba75f4ccb9b495d5d006d747cbc13d15e` |
+| `pynari_vulkan-1.7.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `c9d331865ef675c4b902a796bbb967013203f2b1924031b23f0ee48255905e32` |
+| `pynari_vulkan-1.7.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `af52cedfe13aa52548566e43fd0e2c7cc016791abb4a9eab67d3ad0bfa7e735f` |
+| `pynari_vulkan-1.7.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | `11b2427a9ba99934c8c285b1a3031fe7b4bc45e39a87321ddd747ffa12d06ce4` |
+
+### macOS (`macosx_15_0_arm64`), `pynari`
+
+- Xcode 27.3, slang 2026.24
+
+Every wheel was tested on an Apple M5 with macOS 26.6, with both metal and
+(GPU hidden) cpu backend. *Not* tested: any other Mac, and macOS 15.
+
+| Wheel | SHA-256 |
+|---|---|
+| `pynari-1.7.0-cp39-cp39-macosx_15_0_arm64.whl` | `e8d24408744422d9957b45247c84ae4e95a1486557361f352feea5d0c5bbfa2b` |
+| `pynari-1.7.0-cp310-cp310-macosx_15_0_arm64.whl` | `57f24fd9d66392e1bc03646cefe8855c8c994fedffe34809e9ec5af65e615bd8` |
+| `pynari-1.7.0-cp311-cp311-macosx_15_0_arm64.whl` | `93bb8c7883b15e09a909aa87ffb67eeee471ce13a393f82c891362591b73c1cd` |
+| `pynari-1.7.0-cp312-cp312-macosx_15_0_arm64.whl` | `2fd954af2b61c6a2f855e04309448e036bc86c1a3feebb8c30843c36132625b2` |
+| `pynari-1.7.0-cp313-cp313-macosx_15_0_arm64.whl` | `2be0ec176dd16dde38d77ea8f5416d5474b7cbe0599eaf700452c1c1de47eaa8` |
+| `pynari-1.7.0-cp314-cp314-macosx_15_0_arm64.whl` | `611326c463e720bdff01e4bbf463ce1f4ee45d4b79e446056623cedc1bfda668` |
 
 ## 1.6.0
 
