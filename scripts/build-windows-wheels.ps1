@@ -98,6 +98,10 @@ $WorkDir = (Resolve-Path $WorkDir).Path
 function Invoke-Checked {
   # runs a native command, and stops if it fails
   param([string] $What, [scriptblock] $Command)
+  # only the exit code says whether it failed: in windows powershell,
+  # anything a native command writes to stderr (like pip's notices)
+  # would otherwise stop the script if its output is redirected
+  $ErrorActionPreference = "Continue"
   & $Command
   if ($LASTEXITCODE -ne 0) {
     throw "$What failed (exit code $LASTEXITCODE)"
